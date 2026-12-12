@@ -275,7 +275,8 @@ function drawHarian(){
   if (hView === 'hadir') html = table([
     {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)}</small>`},
     {h:'Dept', f:r => esc(r.dept)}, {h:'Shift', f:r => `${esc(r.shift)}<br><small>${jamOf(r.jm)}–${jamOf(r.jp)}</small>`},
-    {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl) + `<br><small>${esc(r.posm)}</small>`}, {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl) + (r.posp ? `<br><small>${esc(r.posp)}</small>` : '')},
+    {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl) + (r.fotoM || r.lokM ? ` <button class="btn g s" data-foto="${esc(r.id)}" data-k="M" title="Selfie & lokasi">📷</button>` : '') + `<br><small>${esc(r.posm)}</small>`},
+    {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl) + (r.fotoP || r.lokP ? ` <button class="btn g s" data-foto="${esc(r.id)}" data-k="P" title="Selfie & lokasi">📷</button>` : '') + (r.posp ? `<br><small>${esc(r.posp)}</small>` : '')},
     {h:'Telat', c:'num', f:r => r.telat ? `<span class="bd b-w">${r.telat} m</span>` : ''}, {h:'Plg cepat', c:'num', f:r => r.pc ? `<span class="bd b-w">${r.pc} m</span>` : ''},
     {h:'Lembur', c:'num', f:r => r.lembur ? `<span class="bd ${stB(r.ls)}">${fJ(r.lembur)} j</span>` : ''},
     {h:'Catatan', f:r => r.cat ? `<small style="color:${/HP/.test(r.cat) ? 'var(--bad)' : 'inherit'}">${esc(r.cat)}</small>` : ''},
@@ -294,12 +295,26 @@ function drawHarian(){
 $('hTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; hView = b.dataset.v; [...$('hTabs').querySelectorAll('button')].forEach(x => x.classList.toggle('on', x === b)); drawHarian(); };
 $('hQ').oninput = drawHarian; $('hLoad').onclick = loadHarian; $('hTgl').onchange = loadHarian;
 $('hTable').onclick = e => {
+  const ft = e.target.closest('[data-foto]');
+  if (ft) return lihatFoto(H.hadir.find(r => r.id === ft.dataset.foto));
   const ed = e.target.closest('[data-edit]'), nw = e.target.closest('[data-new]');
   if (ed) formAbsen(H.hadir.find(r => r.id === ed.dataset.edit));
   if (nw) formAbsen(null, nw.dataset.new);
 };
 $('hAdd').onclick = () => formAbsen(null);
 
+function lihatFoto(r){
+  const blok = (judul, jam, id, lok) => `<div style="text-align:center"><b>${judul} ${esc(jam ? jam.slice(11, 16) : '')}</b>
+    <div data-img="${esc(id || '')}" style="margin:8px auto;width:240px;height:320px;background:#f1f5f9;border-radius:12px;display:grid;place-items:center;overflow:hidden;color:var(--mut)">${id ? 'Memuat…' : 'Tidak ada foto'}</div>
+    ${lok ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(lok.split(' ')[0])}" target="_blank" rel="noopener">📍 ${esc(lok)}</a>` : '<small>Tanpa lokasi</small>'}</div>`;
+  const m = modal('Selfie & lokasi — ' + r.nama + ' · ' + r.tgl, `<div class="g2">${blok('Masuk', r.masuk, r.fotoM, r.lokM)}${blok('Pulang', r.pulang, r.fotoP, r.lokP)}</div>
+    ${r.cat ? `<p class="note" style="padding:10px 0 0;color:var(--bad)">${esc(r.cat)}</p>` : ''}<p class="note" style="padding:6px 0 0">Foto otomatis dihapus setelah masa simpan (setting FOTO_SIMPAN_HARI).</p>`);
+  m.querySelectorAll('[data-img]').forEach(async el => {
+    if (!el.dataset.img) return;
+    try { const src = await A('fotoGet', {id: el.dataset.img}); el.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover">`; }
+    catch (e) { el.textContent = /not found|tidak ditemukan|No item/i.test(e.message) ? 'Foto sudah dihapus' : e.message; }
+  });
+}
 async function getKaryawan(){ if (!cache.kar) cache.kar = await A('karyawanAll'); return cache.kar; }
 async function getShift(){ if (!cache.shift) cache.shift = (await A('tabelGet', {nama:'Shift'})).rows; return cache.shift; }
 async function formAbsen(rec, kidBaru){
