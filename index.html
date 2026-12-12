@@ -651,9 +651,26 @@ $('aTable').onclick = e => {
     const r = readGrid()[+q.dataset.qr], kode = r[0], nama = r[1], mode = r[3], kunci = r[4];
     if (!kode) return toast('Isi kode pos dan simpan dulu.', true);
     if (mode === 'STATIS') cetakQR(kode, nama);
-    else modal('Layar QR — ' + nama, `<p>Buka link ini di <b>tablet pos</b> (Chrome), lalu tekan "Layar penuh". Tablet harus selalu tersambung internet & dicolok charger.</p>
-      <label>Link layar QR</label><input readonly value="${esc(new URL('qr?pos=' + encodeURIComponent(kode) + '&key=' + encodeURIComponent(kunci), location.href).href)}" onclick="this.select()">
-      <label>Atau isi manual di tablet</label><p>Kode pos: <b>${esc(kode)}</b> · Kunci: <b>${esc(kunci || '(simpan dulu)')}</b></p>`);
+    else {
+      if (!kunci) return toast('Klik Simpan dulu supaya kunci pos dibuat.', true);
+      const link = new URL('qr?pos=' + encodeURIComponent(kode) + '&key=' + encodeURIComponent(kunci), location.href).href;
+      const m = modal('Layar QR — ' + nama, `<div style="text-align:center">
+        <div id="qrLive" style="display:inline-block;background:#fff;padding:14px;border-radius:14px;border:1px solid var(--line);min-width:288px;min-height:288px"></div>
+        <p class="note" id="qrSisa" style="padding:8px 0">Memuat QR…</p>
+        <a class="btn t" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="${esc(link)}">⛶ Buka layar penuh (untuk tablet pos)</a></div>
+        <label>Link layar QR untuk tablet</label><input readonly value="${esc(link)}" onclick="this.select()">`);
+      const tick = async () => {
+        if (!document.body.contains(m)) return;
+        try {
+          const r = await api('qrToken', {pos: kode, kunci});
+          const box = m.querySelector('#qrLive'); box.innerHTML = '';
+          new QRCode(box, {text: new URL('absen?pos=' + encodeURIComponent(kode) + '&t=' + r.token, location.href).href, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M});
+          m.querySelector('#qrSisa').textContent = 'Scan dengan kamera HP · QR berganti otomatis tiap ' + r.ganti + ' detik';
+          setTimeout(tick, r.sisa * 1000 + 300);
+        } catch (e) { m.querySelector('#qrSisa').textContent = 'Gagal memuat QR: ' + e.message; setTimeout(tick, 5000); }
+      };
+      tick();
+    }
   }
 };
 function cetakQR(kode, nama){
