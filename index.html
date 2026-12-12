@@ -601,15 +601,6 @@ function slipHTML(r, bulan){
         <tr class="tot"><td>Total potongan</td><td>${IDR(v('Total_Potongan'))}</td></tr></table>
     </div>
     <div class="net"><div><small>Gaji bersih diterima</small><em>${esc(terbilang(v('THP')))}</em></div><b>Rp ${IDR(v('THP'))}</b></div>
-    <div class="ex">
-      <div class="box"><h4>Dibayar perusahaan (tidak memotong gaji)</h4>
-        <div><span>BPJS Kesehatan</span><span>${IDR(v('Kes_Prsh'))}</span></div><div><span>BPJS JHT</span><span>${IDR(v('JHT_Prsh'))}</span></div>
-        <div><span>BPJS Jaminan Pensiun</span><span>${IDR(v('JP_Prsh'))}</span></div><div><span>BPJS JKK + JKM</span><span>${IDR(v('JKK') + v('JKM'))}</span></div>
-        ${v('PPh_Ditanggung_Prsh') ? `<div><span>PPh 21 ditanggung</span><span>${IDR(v('PPh_Ditanggung_Prsh'))}</span></div>` : ''}
-        <div style="border-top:1px solid #e2e8f0;margin-top:4px;padding-top:4px;font-weight:700"><span>Total</span><span>${IDR(prsh + v('PPh_Ditanggung_Prsh'))}</span></div></div>
-      <div class="box"><h4>Transfer</h4><div><span>Bank</span><span>${esc(r.Bank || '—')}</span></div><div><span>No. rekening</span><span>${esc(r.No_Rek || '—')}</span></div>
-        <div><span>Atas nama</span><span>${esc(r.Atas_Nama || r.Nama)}</span></div>${r.Catatan ? `<p style="margin:6px 0 0;color:#64748b;font-size:11px">${esc(r.Catatan)}</p>` : ''}</div>
-    </div>
     <div class="sg"><div></div><div></div><p>HRD / Payroll</p><p>${esc(r.Nama)}</p></div>
     <div class="ft"><span>Dokumen dibuat oleh sistem payroll ${pt[0]}</span><span>Dicetak ${new Date().toLocaleDateString('id-ID')}</span></div>
   </div></div>`;
