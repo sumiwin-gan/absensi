@@ -144,6 +144,15 @@ td small{color:var(--mut);font-size:12px}
 .ang{min-width:280px}.ang select{height:32px;margin-top:6px;width:100%;font-size:13px}
 .chip{display:inline-flex;align-items:center;gap:2px;background:#e8f0fe;color:#1d4ed8;border-radius:6px;padding:2px 2px 2px 8px;font-size:12.5px;font-weight:600;margin:2px 4px 2px 0}
 .chip button{border:0;background:none;color:inherit;width:20px;height:20px;border-radius:4px;font-size:15px;line-height:1}.chip button:hover{background:rgba(29,78,216,.12)}
+.fs.danger{border-color:#f3c4c4}.fs.danger h4{color:var(--bad)}
+.fs .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fs .row2>div{display:flex;flex-direction:column;min-width:0}
+.fs label.fl{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin:12px 0 5px}.fs .row2 label.fl{margin-top:4px}.fs input.w,.fs select.w{width:100%}.fs .act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.cbx input{flex:none;width:16px;height:16px;margin-top:1px}.cbx{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:6px 0 4px}.cbx label{display:flex;gap:8px;align-items:flex-start;line-height:1.35;margin:0;font-weight:500;font-size:13.5px;color:var(--ink2)}
+.drop{display:block;border:1.5px dashed #c8d0da;border-radius:10px;padding:16px;text-align:center;color:var(--mut);font-size:13px;cursor:pointer;background:#fafbfc;margin-top:10px}
+.drop:hover,.drop.on{border-color:var(--acc);background:var(--acc-bg);color:var(--ink2)}
+.pv{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}.pv td,.pv th{padding:6px 10px;font-size:12.5px}.pv td:first-child{min-width:0}.pv td,.pv th{white-space:nowrap}.pv td:nth-child(2){white-space:normal;min-width:150px}
+.fs .cbx label{display:flex;gap:8px;margin:0;padding:3px 0;font-weight:500;font-size:13.5px;color:var(--ink2)}
+.ok-t{color:var(--ok);font-weight:600}.er-t{color:var(--bad);font-weight:600}
 .hide{display:none!important}
 .loading{opacity:.55;pointer-events:none;transition:opacity .15s}
 @media(max-width:900px){
@@ -280,7 +289,7 @@ td small{color:var(--mut);font-size:12px}
     <!-- PENGATURAN -->
     <section id="s-atur" class="hide">
       <div class="card">
-        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="ATURAN" id="tabAturan">Payroll &amp; BPJS</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
+        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="ATURAN" id="tabAturan">Payroll &amp; BPJS</button><button data-v="DATA" id="tabData">Data &amp; backup</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
           <span class="sp"><button class="btn g s" id="aAdd">+ Tambah baris</button><button class="btn t s" id="aSave">Simpan perubahan</button></span></div>
         <div class="tw" id="aTable"></div>
         <div class="note" id="aNote"></div>
@@ -366,7 +375,7 @@ function boot(){
   $('uNm').textContent = S.nama || 'Pengguna';
   $('uAv').textContent = (S.nama || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   $('scopeTxt').textContent = S.scope === 'PAY' ? 'Payroll · semua PT' : ALLX() ? 'HRD pusat · semua PT' : 'Admin ' + S.scope;
-  $('grpPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabAturan').classList.toggle('hide', S.scope !== 'PAY');
+  $('grpPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabAturan').classList.toggle('hide', S.scope !== 'PAY'); $('tabData').classList.toggle('hide', !ALLX());
   $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX()); $('tabTelat').classList.toggle('hide', !ALLX());
   $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
   const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
@@ -964,6 +973,200 @@ function simulasi(){
     <tr><td><b>Total</b></td><td class="num"><b>${IDR(t[0])}</b></td><td class="num"><b>${IDR(t[1])}</b></td></tr></tbody></table>`;
 }
 
+/* ---------- DATA & BACKUP ---------- */
+let EXJ = null;
+const muatExcelJS = () => EXJ || (EXJ = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; sc.onload = ok; sc.onerror = () => { EXJ = null; no(new Error('Gagal memuat pembuat Excel. Periksa internet.')); }; document.head.appendChild(sc); }));
+const RP_KEY = /^(Gaji|Upah|Tunj|Jumlah|Tarif|Per_Orang|Dasar_BPJS|Kes_|JHT_|JP_|JKK|JKM|Bruto|PPh|Potong|Potongan|Tambahan|Total_Potongan|THP|Lembur_Rp|Borongan_Rp)/;
+const EXP = {
+  karyawan: {judul: 'Karyawan', kol: [['ID','ID'],['Nama','Nama'],['PT','PT'],['Departemen','Departemen'],['Jabatan','Jabatan'],['Grup','Grup'],['Status','Status'],['Dibuat','Terdaftar']]},
+  gaji: {judul: 'Data gaji', pay: 1, kol: [['ID','ID'],['Nama','Nama'],['PT','PT'],['Jenis_Upah','Jenis upah'],['Gaji_Pokok','Gaji pokok','rp'],['Upah_Harian','Upah harian','rp'],['Tunj_Jabatan','Tunj. jabatan','rp'],['Tunj_Hadir','Tunj. hadir','rp'],['Tunj_Transport','Tunj. transport','rp'],['Tunj_Lain','Tunj. lain','rp'],['Tarif_Lembur','Tarif lembur/jam','rp'],['PTKP','PTKP'],['BPJS_Kes','BPJS Kes'],['BPJS_TK','BPJS TK'],['Dasar_BPJS','Dasar BPJS','rp'],['Dapat_Lembur','Dapat lembur'],['Bank','Bank'],['No_Rek','No. rekening','txt'],['Atas_Nama','Atas nama']]},
+  absensi: {judul: 'Absensi', rentang: 1, kol: [['tgl','Tanggal'],['kid','ID'],['nama','Nama'],['pt','PT'],['dept','Departemen'],['shift','Shift'],['jm','Jadwal masuk'],['jp','Jadwal pulang'],['masuk','Masuk'],['pulang','Pulang'],['posm','Pos masuk'],['posp','Pos pulang'],['telat','Telat (menit)','n'],['pc','Pulang cepat (menit)','n'],['lembur','Lembur (menit)','n'],['ls','Status lembur'],['lokM','Lokasi masuk'],['lokP','Lokasi pulang'],['cat','Catatan']]},
+  izin: {judul: 'Izin & cuti', rentang: 1, kol: [['ID','No.'],['Diajukan','Diajukan'],['ID_Karyawan','ID'],['Nama','Nama'],['PT','PT'],['Jenis','Jenis'],['Mulai','Mulai'],['Selesai','Selesai'],['Hari','Hari kerja','n'],['Alasan','Alasan'],['Status','Status'],['Diproses_Oleh','Diproses oleh'],['Diproses_Pada','Diproses pada'],['Jam_Keluar','Jam keluar'],['Jam_Kembali','Jam kembali'],['Aktual_Keluar','Aktual keluar'],['Aktual_Kembali','Aktual kembali']]},
+  borongan: {judul: 'Borongan', pay: 1, rentang: 1, kol: [['Tanggal','Tanggal'],['Tungku','Tungku'],['Shift','Shift'],['Kg','Kg','n'],['Tarif_Kg','Tarif/kg','rp'],['Anggota','Anggota'],['Per_Orang','Nilai per orang','rp'],['Dibuat_Oleh','Diinput oleh'],['Dibuat','Diinput pada']]},
+  penyesuaian: {judul: 'Tambahan & potongan', pay: 1, rentang: 1, kol: [['Bulan','Bulan'],['ID_Karyawan','ID'],['Nama','Nama'],['PT','PT'],['Jenis','Jenis'],['Kena_Pajak','Kena pajak'],['Keterangan','Keterangan'],['Jumlah','Jumlah','rp']]},
+  payroll: {judul: 'Payroll', pay: 1, rentang: 1},
+  pengaturan: {judul: 'Pengaturan sistem'}
+};
+const IMP = {
+  karyawan: {judul: 'Karyawan baru', kol: [['Nama', 1, 'Nama lengkap'], ['PT', 1, 'SWM atau GAN', ['SWM','GAN']], ['Departemen', 0, 'mis. Produksi'], ['Jabatan', 0, 'mis. Operator'], ['Grup', 0, 'SHIFT atau NON-SHIFT', ['NON-SHIFT','SHIFT']], ['Status', 0, 'AKTIF / NONAKTIF', ['AKTIF','NONAKTIF']]],
+    contoh: ['Budi Santoso', 'SWM', 'Produksi', 'Operator Tungku', 'SHIFT', 'AKTIF'], ket: 'ID karyawan dibuat otomatis. Nama + PT + Departemen yang sudah ada dilewati.'},
+  gaji: {judul: 'Data gaji', pay: 1, kol: [['ID', 1, 'ID karyawan, mis. SWM-0001'], ['Jenis_Upah', 1, 'BULANAN / HARIAN / BORONGAN', ['BULANAN','HARIAN','BORONGAN']], ['Gaji_Pokok', 0, 'Rupiah per bulan'], ['Upah_Harian', 0, 'Rupiah per hari'], ['Tunj_Jabatan', 0, 'Rupiah'], ['Tunj_Hadir', 0, 'Rupiah'], ['Tunj_Transport', 0, 'Rupiah'], ['Tunj_Lain', 0, 'Rupiah'], ['Tarif_Lembur', 0, 'Rupiah per jam (kosong = aturan umum)'],
+    ['PTKP', 1, 'TK/0 … K/3', ['TK/0','TK/1','TK/2','TK/3','K/0','K/1','K/2','K/3']], ['BPJS_Kes', 0, 'Y / N', ['Y','N']], ['BPJS_TK', 0, 'Y / N', ['Y','N']], ['Dasar_BPJS', 0, 'Kosong = otomatis'], ['Dapat_Lembur', 0, 'Y / N', ['Y','N']], ['Bank', 0, 'mis. BCA'], ['No_Rek', 0, 'Nomor rekening'], ['Atas_Nama', 0, 'Nama di rekening']],
+    contoh: ['SWM-0001', 'BULANAN', 6000000, '', 500000, 300000, 400000, 0, '', 'K/1', 'Y', 'Y', '', 'Y', 'BCA', '1234567890', 'Budi Santoso'], ket: 'ID yang sudah punya data gaji akan diganti seluruhnya dengan isi file, jadi isi semua kolom (paling mudah: export Data gaji dulu, edit, lalu import)'},
+  libur: {judul: 'Hari libur', kol: [['Tanggal', 1, 'YYYY-MM-DD, mis. 2026-12-25'], ['Keterangan', 0, 'mis. Hari Natal'], ['PT', 0, 'ALL / SWM / GAN', ['ALL','SWM','GAN']]], contoh: ['2026-12-25', 'Hari Raya Natal', 'ALL'], ket: 'Tanggal yang sudah ada dilewati.'},
+  absensi: {judul: 'Absensi lama atau dari mesin fingerprint', kol: [['Tanggal', 1, 'YYYY-MM-DD'], ['ID', 1, 'ID karyawan'], ['Shift', 0, 'Kode shift (kosong = otomatis)'], ['Masuk', 1, 'HH:MM, mis. 06:55'], ['Pulang', 0, 'HH:MM'], ['Lembur_Disetujui', 0, 'Y = lembur langsung disetujui', ['Y','N']]],
+    contoh: ['2026-12-01', 'SWM-0001', 'S1', '06:55', '19:10', 'Y'], ket: 'Telat, pulang cepat, dan lembur dihitung otomatis. Karyawan yang sudah punya absensi di tanggal yang sama dilewati.'}
+};
+let IMPROWS = [];
+function drawData(){
+  const pay = S.scope === 'PAY', bln = today().slice(0, 7);
+  $('aTable').innerHTML = `<div class="frm">
+    <div class="fs"><h4>Export data ke Excel</h4><p>Satu file Excel rapi: setiap data di sheet sendiri, dengan filter dan format rupiah</p>
+      <div class="cbx">${Object.entries(EXP).filter(([, x]) => pay || !x.pay).map(([k, x]) => `<label class="fl"><input type="checkbox" value="${k}" ${['karyawan', 'absensi', 'izin'].includes(k) ? 'checked' : ''}>${x.judul}</label>`).join('')}</div>
+      <div class="row2" style="margin-top:10px"><div><label class="fl">Dari tanggal</label><input type="date" id="exD" value="${bln}-01"></div><div><label class="fl">Sampai tanggal</label><input type="date" id="exS" value="${today()}"></div></div>
+      <p style="color:var(--mut);font-size:12px;margin-top:6px">Rentang tanggal berlaku untuk absensi, izin, borongan, tambahan/potongan, dan payroll (maks. 3 bulan sekali export).</p>
+      <div class="act"><button class="btn t" id="exGo">Export ke Excel</button></div></div>
+    <div class="fs"><h4>Import data dari Excel</h4><p>Unduh template, isi di Excel, lalu unggah. Data dicek dulu sebelum disimpan.</p>
+      <label class="fl">Jenis data</label><select id="imJ" class="w">${Object.entries(IMP).filter(([, x]) => pay || !x.pay).map(([k, x]) => `<option value="${k}">${x.judul}</option>`).join('')}</select>
+      <p id="imKet" style="color:var(--mut);font-size:12.5px;margin-top:6px"></p>
+      <div class="act" style="justify-content:flex-start"><button class="btn g" id="imTpl">Unduh template Excel</button></div>
+      <label class="drop" id="imDrop"><input type="file" id="imF" accept=".xlsx,.xls,.csv" hidden><b>Klik untuk pilih file</b> atau seret file Excel ke sini</label>
+      <div id="imPv"></div></div>
+    <div class="fs danger"><h4>Hapus karyawan &amp; semua datanya</h4><p>Untuk data tes atau salah input. Karyawan yang resign cukup dinonaktifkan di menu Karyawan.</p>
+      <label class="fl">Karyawan</label><input id="hkK" list="dlHk" placeholder="Ketik nama / ID" class="w"><datalist id="dlHk"></datalist>
+      <label class="fl">Ketik ulang nama karyawan untuk konfirmasi</label><input id="hkC" class="w" autocomplete="off">
+      <p style="color:var(--mut);font-size:12px;margin-top:6px">Terhapus: data karyawan, data gaji, semua absensi, izin, borongan, tambahan/potongan, dan baris payroll di semua bulan. Tidak bisa dibatalkan.</p>
+      <div class="act"><button class="btn r" id="hkGo">Hapus permanen</button></div></div>
+    <div class="fs danger"><h4>Hapus data absensi per periode</h4><p>Membersihkan absensi tes. Data karyawan dan izin tidak terhapus.</p>
+      <div class="row2"><div><label class="fl">Dari tanggal</label><input type="date" id="haD" value="${bln}-01"></div><div><label class="fl">Sampai tanggal</label><input type="date" id="haS" value="${today()}"></div></div>
+      <label class="fl">Karyawan (kosongkan = semua karyawan${$('pt').value !== 'ALL' ? ' ' + $('pt').value : ''})</label><input id="haK" list="dlHk" placeholder="Semua karyawan" class="w">
+      <label class="fl">Ketik <b>HAPUS</b> untuk konfirmasi</label><input id="haC" class="w" autocomplete="off">
+      <div class="act"><button class="btn r" id="haGo">Hapus absensi</button></div></div>
+  </div>`;
+  $('aNote').textContent = 'Export & import memakai format Excel (.xlsx). File template berisi petunjuk pengisian dan pilihan isian (dropdown) di setiap kolom.';
+  getKaryawan().then(k => { $('dlHk').innerHTML = k.map(x => `<option value="${esc(x.ID + ' — ' + x.Nama)}">${esc(x.PT + ' · ' + (x.Departemen || '') + ' · ' + x.Status)}</option>`).join(''); }).catch(() => {});
+  const ketImp = () => { const x = IMP[$('imJ').value]; $('imKet').textContent = x.ket + ' Kolom wajib: ' + x.kol.filter(c => c[1]).map(c => c[0]).join(', ') + '.'; $('imPv').innerHTML = ''; IMPROWS = []; };
+  $('imJ').onchange = ketImp; ketImp();
+  $('exGo').onclick = exportData;
+  $('imTpl').onclick = () => unduhTemplate($('imJ').value);
+  $('imF').onchange = e => e.target.files[0] && bacaImport(e.target.files[0]);
+  const dr = $('imDrop');
+  dr.ondragover = e => { e.preventDefault(); dr.classList.add('on'); }; dr.ondragleave = () => dr.classList.remove('on');
+  dr.ondrop = e => { e.preventDefault(); dr.classList.remove('on'); if (e.dataTransfer.files[0]) bacaImport(e.dataTransfer.files[0]); };
+  $('hkGo').onclick = hapusKaryawan; $('haGo').onclick = hapusAbsensi;
+}
+async function simpanXlsx(wb, nama){
+  const buf = await wb.xlsx.writeBuffer(), url = URL.createObjectURL(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a = document.createElement('a'); a.href = url; a.download = nama.replace(/[\\/:*?"<>|]+/g, '-'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function lebarKolom(ws, rows, hd){ hd.forEach((h, i) => { const m = Math.max(String(h).length, ...rows.slice(0, 300).map(r => String(r[i] ?? '').length)); ws.getColumn(i + 1).width = Math.min(48, Math.max(9, m + 3)); }); }
+function sheetData(wb, nama, kol, rows){
+  const ws = wb.addWorksheet(nama.slice(0, 31), {views: [{state: 'frozen', ySplit: 1}], properties: {tabColor: {argb: 'FF0D9488'}}});
+  const hd = kol.map(c => c[1]), data = rows.map(r => kol.map(([k, , t]) => { const v = r[k]; if (t === 'rp' || t === 'n') return v === '' || v == null ? null : Number(v) || 0; return v == null ? '' : String(v); }));
+  if (!data.length) { ws.addRow(hd).font = {bold: true}; ws.addRow(['Tidak ada data pada periode ini']).font = {italic: true, color: {argb: 'FF64748B'}}; lebarKolom(ws, [], hd); return ws; }
+  ws.addTable({name: 'T_' + nama.replace(/[^A-Za-z0-9]/g, '') + Math.floor(Math.random() * 1e4), ref: 'A1', headerRow: true, style: {theme: 'TableStyleMedium2', showRowStripes: true},
+    columns: hd.map(h => ({name: h, filterButton: true})), rows: data});
+  kol.forEach(([, , t], i) => { if (t === 'rp') ws.getColumn(i + 1).numFmt = '#,##0'; if (t === 'n') ws.getColumn(i + 1).numFmt = '#,##0.##'; if (t === 'txt') ws.getColumn(i + 1).numFmt = '@'; });
+  lebarKolom(ws, data, hd);
+  return ws;
+}
+async function exportData(){
+  const jen = [...document.querySelectorAll('.cbx input:checked')].map(i => i.value);
+  if (!jen.length) return toast('Pilih minimal satu data.', true);
+  await busy($('s-atur'), async () => {
+    const [d] = await Promise.all([A('dataExport', {jenis: jen, dari: $('exD').value, sampai: $('exS').value}), muatExcelJS()]);
+    const wb = new ExcelJS.Workbook(); wb.creator = S.nama || 'Back Office'; wb.created = new Date();
+    const ring = wb.addWorksheet('Ringkasan', {properties: {tabColor: {argb: 'FF0F2238'}}});
+    const isi = [];
+    jen.forEach(k => {
+      if (k === 'pengaturan') return ['Shift', 'Pos', 'Libur', 'Tungku', 'Potongan_Telat'].forEach(n => { const r = d['set_' + n] || []; const ks = r.length ? Object.keys(r[0]) : ['(kosong)']; sheetData(wb, 'Set ' + n.replace('_', ' '), ks.map(x => [x, x.replace(/_/g, ' ')]), r); isi.push(['Pengaturan: ' + n.replace('_', ' '), r.length]); });
+      const r = d[k] || [], def = EXP[k];
+      const kol = def.kol || (r.length ? Object.keys(r[0]).map(x => [x, x.replace(/_/g, ' '), RP_KEY.test(x) ? 'rp' : (/^(Hadir|Hari_Kerja|Alpha|Lembur_Jam|Borongan_Kg|Telat_Kali|Telat_Menit)$/.test(x) ? 'n' : (x === 'No_Rek' ? 'txt' : ''))]) : [['-', 'Data']]);
+      sheetData(wb, def.judul, kol, r); isi.push([def.judul, r.length]);
+    });
+    ring.getColumn(1).width = 34; ring.getColumn(2).width = 22;
+    const t = ring.addRow(['Export Data Absensi & Payroll']); t.font = {bold: true, size: 16, color: {argb: 'FF0F2238'}};
+    ring.addRow([$('pt').value === 'SWM' ? 'PT Sumi Win Mukti' : $('pt').value === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti · PT Garuda Aluminium Nusantara']).font = {color: {argb: 'FF475569'}};
+    ring.addRow([]);
+    [['Periode', $('exD').value + ' s/d ' + $('exS').value], ['Dibuat oleh', S.nama || '-'], ['Dibuat pada', new Date().toLocaleString('id-ID')]].forEach(x => { const r = ring.addRow(x); r.getCell(1).font = {color: {argb: 'FF64748B'}}; r.getCell(2).font = {bold: true}; });
+    ring.addRow([]);
+    ring.addTable({name: 'T_Ringkasan', ref: 'A' + (ring.rowCount + 1), headerRow: true, style: {theme: 'TableStyleLight9', showRowStripes: true}, columns: [{name: 'Sheet'}, {name: 'Jumlah baris'}], rows: isi});
+    await simpanXlsx(wb, `Export Absensi ${$('pt').value} ${$('exD').value} sd ${$('exS').value}.xlsx`);
+    toast('File Excel dibuat: ' + isi.length + ' sheet.');
+  });
+}
+async function unduhTemplate(j){
+  await busy($('s-atur'), async () => {
+    await muatExcelJS();
+    const x = IMP[j], wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Data', {views: [{state: 'frozen', ySplit: 1}]});
+    const hr = ws.addRow(x.kol.map(c => c[0] + (c[1] ? ' *' : '')));
+    hr.height = 22;
+    hr.eachCell((c, i) => { const w = x.kol[i - 1][1]; c.font = {bold: true, color: {argb: 'FFFFFFFF'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: w ? 'FF0F2238' : 'FF475569'}}; c.alignment = {vertical: 'middle'};
+      c.note = x.kol[i - 1][2]; ws.getColumn(i).width = Math.max(14, x.kol[i - 1][0].length + 6); });
+    x.kol.forEach((c, i) => {
+      const col = ws.getColumn(i + 1); if (/^(ID|Tanggal|Masuk|Pulang|No_Rek|PTKP)$/.test(c[0])) col.numFmt = '@';
+      if (c[3]) ws.dataValidations.add(`${col.letter}2:${col.letter}5000`, {type: 'list', allowBlank: !c[1], formulae: ['"' + c[3].join(',') + '"'], showErrorMessage: true, errorTitle: 'Pilihan tidak valid', error: 'Pilih dari daftar: ' + c[3].join(', ')});
+    });
+    const pt = wb.addWorksheet('Petunjuk'); pt.getColumn(1).width = 22; pt.getColumn(2).width = 12; pt.getColumn(3).width = 48; pt.getColumn(4).width = 24;
+    pt.addRow(['Template import: ' + x.judul]).font = {bold: true, size: 14, color: {argb: 'FF0F2238'}};
+    pt.addRow(['Isi data mulai baris 2 di sheet "Data". Kolom bertanda * wajib diisi. ' + x.ket]);
+    pt.addRow([]);
+    pt.addTable({name: 'T_Petunjuk', ref: 'A4', headerRow: true, style: {theme: 'TableStyleMedium2', showRowStripes: true}, columns: [{name: 'Kolom'}, {name: 'Wajib'}, {name: 'Keterangan'}, {name: 'Contoh'}],
+      rows: x.kol.map((c, i) => [c[0], c[1] ? 'Ya' : '-', c[2], String(x.contoh[i] ?? '')])});
+    await simpanXlsx(wb, 'Template import ' + x.judul + '.xlsx');
+  });
+}
+const pad2 = n => String(n).padStart(2, '0');
+function normal(v, kol){
+  if (v instanceof Date) {
+    if (/Masuk|Pulang/.test(kol)) return pad2(v.getHours()) + ':' + pad2(v.getMinutes());
+    if (/Tanggal/.test(kol)) return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
+    return v.toISOString();
+  }
+  if (typeof v === 'number') {
+    if (/Masuk|Pulang/.test(kol) && v < 1) { const m = Math.round(v * 1440); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
+    if (/Tanggal/.test(kol) && v > 30000) { const d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
+    return v;
+  }
+  let t = String(v ?? '').trim();
+  if (/Tanggal/.test(kol)) { const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) t = m[3] + '-' + pad2(m[2]) + '-' + pad2(m[1]); }
+  if (/Masuk|Pulang/.test(kol)) { const m = t.match(/^(\d{1,2})[:.](\d{2})/); if (m) t = pad2(m[1]) + ':' + m[2]; }
+  return t;
+}
+async function bacaImport(file){
+  const j = $('imJ').value, x = IMP[j];
+  await busy($('s-atur'), async () => {
+    const wb = XLSX.read(await file.arrayBuffer(), {type: 'array', cellDates: true});
+    const ws = wb.Sheets['Data'] || wb.Sheets[wb.SheetNames[0]];
+    const raw = XLSX.utils.sheet_to_json(ws, {defval: '', raw: true});
+    const key = h => String(h).replace(/\*/g, '').trim().toLowerCase().replace(/[\s.]+/g, '_');
+    const peta = {}; x.kol.forEach(c => peta[key(c[0])] = c[0]); ((EXP[j] || {}).kol || []).forEach(c => { if (x.kol.some(k => k[0] === c[0])) peta[key(c[1])] = c[0]; });
+    const kar = (j === 'gaji' || j === 'absensi') ? await getKaryawan() : [];
+    const adaId = {}; kar.forEach(k => adaId[k.ID] = k);
+    IMPROWS = raw.map((r, i) => {
+      const o = {}; Object.keys(r).forEach(h => { const k = peta[key(h)]; if (k) o[k] = normal(r[h], k); });
+      const err = [];
+      x.kol.forEach(c => { if (c[1] && (o[c[0]] === '' || o[c[0]] == null)) err.push(c[0] + ' kosong'); if (c[3] && o[c[0]] && !c[3].includes(String(o[c[0]]).toUpperCase())) err.push(c[0] + ' harus ' + c[3].join('/')); else if (c[3] && o[c[0]]) o[c[0]] = String(o[c[0]]).toUpperCase(); });
+      if (o.Tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(o.Tanggal)) err.push('format Tanggal harus YYYY-MM-DD');
+      ['Masuk', 'Pulang'].forEach(k => { if (o[k] && !/^\d{2}:\d{2}$/.test(o[k])) err.push('format ' + k + ' harus HH:MM'); });
+      if (o.ID) { o.ID = String(o.ID).toUpperCase(); if ((j === 'gaji' || j === 'absensi') && !adaId[o.ID]) err.push('ID ' + o.ID + ' tidak terdaftar'); }
+      return {o, err, no: i + 2};
+    }).filter(r => Object.values(r.o).some(v => v !== '' && v != null));
+    const ok = IMPROWS.filter(r => !r.err.length).length;
+    const kolTampil = x.kol.map(c => c[0]);
+    $('imPv').innerHTML = !IMPROWS.length ? '<p class="er-t" style="margin-top:10px">Tidak ada baris data. Pastikan judul kolom sesuai template.</p>' :
+      `<p style="margin-top:10px;font-size:13px"><b>${esc(file.name)}</b> · ${IMPROWS.length} baris · <span class="ok-t">${ok} siap</span>${IMPROWS.length - ok ? ` · <span class="er-t">${IMPROWS.length - ok} bermasalah</span>` : ''}</p>
+      <div class="pv"><table><thead><tr><th>Baris</th><th>Status</th>${kolTampil.map(k => `<th>${esc(k.replace(/_/g, ' '))}</th>`).join('')}</tr></thead><tbody>${IMPROWS.slice(0, 200).map(r => `<tr><td>${r.no}</td><td>${r.err.length ? `<span class="er-t">${esc(r.err.join('; '))}</span>` : '<span class="ok-t">✓ Siap</span>'}</td>${kolTampil.map(k => `<td>${esc(r.o[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${IMPROWS.length > 200 ? '<p style="font-size:12px;color:var(--mut);margin-top:4px">Ditampilkan 200 baris pertama.</p>' : ''}
+      <div class="act"><button class="btn g" id="imBatal">Batal</button><button class="btn t" id="imGo" ${ok ? '' : 'disabled'}>Import ${ok} baris</button></div>`;
+    if (!IMPROWS.length) return;
+    $('imBatal').onclick = () => { $('imPv').innerHTML = ''; IMPROWS = []; $('imF').value = ''; };
+    $('imGo').onclick = () => busy($('s-atur'), async () => {
+      const r = await A('dataImport', {jenis: j, rows: IMPROWS.filter(z => !z.err.length).map(z => z.o)});
+      $('imPv').innerHTML = `<div class="fs" style="margin-top:10px;background:#f0fdf4;border-color:#bbf7d0"><b class="ok-t">Import selesai: ${r.masuk} baris tersimpan${r.dilewati ? `, ${r.dilewati} dilewati` : ''}.</b>${(r.error || []).length ? `<ul style="margin:8px 0 0 18px;font-size:12.5px;color:var(--bad)">${r.error.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}</div>`;
+      $('imF').value = ''; cache.kar = null; toast('Import ' + IMP[j].judul + ': ' + r.masuk + ' baris tersimpan.');
+    });
+  });
+}
+async function hapusKaryawan(){
+  const id = $('hkK').value.split(' — ')[0].trim().toUpperCase(), k = (await getKaryawan()).find(x => x.ID === id);
+  if (!k) return toast('Pilih karyawan dari daftar.', true);
+  if ($('hkC').value.trim().toLowerCase() !== k.Nama.trim().toLowerCase()) return toast('Konfirmasi nama tidak cocok. Ketik: ' + k.Nama, true);
+  modal('Hapus permanen ' + k.Nama + '?', `<p>Semua data <b>${esc(k.Nama)} (${esc(k.ID)})</b> akan dihapus dari semua bulan: data karyawan, gaji, absensi, izin, borongan, tambahan/potongan, dan payroll.</p><p style="margin-top:10px;color:var(--bad);font-weight:600">Tindakan ini tidak bisa dibatalkan.</p>`, async () => {
+    const r = await A('dataHapusKaryawan', {id: k.ID, konfirmasi: $('hkC').value});
+    toast(`${k.Nama} dihapus: ${r.absensi} absensi, ${r.izin} izin, ${r.borongan} borongan.`); cache.kar = null; $('hkK').value = ''; $('hkC').value = '';
+    getKaryawan().then(kk => { $('dlHk').innerHTML = kk.map(x => `<option value="${esc(x.ID + ' — ' + x.Nama)}">`).join(''); }).catch(() => {});
+  }, 'Ya, hapus permanen');
+}
+function hapusAbsensi(){
+  if ($('haC').value.trim().toUpperCase() !== 'HAPUS') return toast('Ketik HAPUS untuk konfirmasi.', true);
+  const kid = $('haK').value.split(' — ')[0].trim().toUpperCase(), nm = kid ? $('haK').value : 'semua karyawan' + ($('pt').value !== 'ALL' ? ' ' + $('pt').value : '');
+  modal('Hapus data absensi?', `<p>Absensi <b>${esc(nm)}</b> tanggal <b>${esc($('haD').value)}</b> s/d <b>${esc($('haS').value)}</b> akan dihapus permanen.</p>`, async () => {
+    const n = await A('dataHapusAbsensi', {dari: $('haD').value, sampai: $('haS').value, kid, konfirmasi: 'HAPUS'});
+    toast(n + ' data absensi dihapus.'); $('haC').value = '';
+  }, 'Ya, hapus');
+}
+
 /* ---------- PENGATURAN ---------- */
 let T = {nama: 'Shift', head: [], rows: []};
 const ATUR = {
@@ -978,8 +1181,9 @@ const ATUR = {
 };
 $('aTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; [...$('aTabs').querySelectorAll('button[data-v]')].forEach(x => x.classList.toggle('on', x === b)); T.nama = b.dataset.v; loadAtur(); };
 async function loadAtur(){
-  const atr = T.nama === 'ATURAN';
+  const atr = T.nama === 'ATURAN' || T.nama === 'DATA';
   $('aAdd').classList.toggle('hide', atr || !ALLX()); $('aSave').classList.toggle('hide', atr || !ALLX());
+  if (T.nama === 'DATA') return drawData();
   if (atr) return loadAturan();
   await busy($('s-atur'), async () => {
     const [r, kb] = await Promise.all([A('tabelGet', {nama: T.nama}), T.nama === 'Tungku' ? A('karyawanBorongan').catch(() => []) : Promise.resolve(null)]);
