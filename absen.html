@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2238">
 <title>Absensi Karyawan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Absensi">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
@@ -113,10 +117,15 @@ nav button.on{color:var(--navy)}
   <!-- TAB ABSEN -->
   <section id="tAbsen">
     <div class="card hide" id="vScan">
-      <div class="scan"><div class="qr">▦</div><h2 style="margin-top:8px">Scan QR di pos absen</h2>
-      <p class="muted">Buka kamera HP, arahkan ke QR yang tampil di pos/gerbang. Halaman ini akan terbuka otomatis.</p></div>
- <button class="btn ghost" id="keIzin" style="margin-top:14px">📝 Ajukan izin / cuti / sakit / dinas</button>
+      <div class="scan"><div class="qr">▦</div><h2 style="margin-top:8px">Absen masuk / pulang</h2>
+      <p class="muted">Scan QR yang tampil di tablet pos/gerbang.</p></div>
+      <button class="btn big" id="btnScan" style="margin-top:10px">📷 SCAN QR ABSEN</button>
+ <button class="btn ghost" id="keIzin" style="margin-top:12px">📝 Ajukan izin / cuti / sakit / dinas</button>
       <p class="muted" style="margin-top:8px;font-size:13px">Pengajuan tidak perlu scan QR. QR hanya untuk absen masuk & pulang.</p>
+      <div id="boxPasang" class="hide" style="margin-top:14px;padding:14px;border-radius:16px;background:#ecfeff;border:1px solid #a5f3fc">
+        <b>📲 Pasang aplikasi Absensi di HP ini</b>
+        <p class="muted" style="font-size:13px;margin:4px 0 10px" id="pasangTxt">Muncul ikon di layar HP, buka kapan saja untuk absen, izin & cuti — tanpa mencari link lagi.</p>
+        <button class="btn" id="btnPasang" style="padding:12px">Pasang aplikasi</button></div>
       <div id="boxDinas" class="hide" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px;text-align:center">
         <p class="muted" id="dinasTxt"></p>
         <button class="btn big" id="btnDinas" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 10px 24px rgba(124,58,237,.3)">🧳 ABSEN DINAS LUAR</button>
@@ -164,6 +173,11 @@ nav button.on{color:var(--navy)}
   <div class="row"><button class="btn ghost" id="camX">Batal</button><button class="btn snap" id="camOk" disabled>📸 Ambil selfie</button></div>
 </div>
 
+<div class="cam hide" id="pindai">
+  <div class="ttl">Arahkan kamera ke QR di tablet pos</div>
+  <div class="vw"><video id="pvid" playsinline muted autoplay></video><div class="ring" style="inset:18% 12%;border-radius:18px"></div><div class="st" id="pSt">Membuka kamera…</div></div>
+  <div class="row"><button class="btn ghost" id="pX">Batal</button></div>
+</div>
 <div class="cam hide" id="surat" style="background:rgba(15,34,56,.97);overflow:auto;justify-content:flex-start">
   <div id="suratIsi" style="width:min(94vw,440px)"></div>
   <div class="row"><button class="btn ghost" id="suratX">Tutup</button></div>
@@ -185,7 +199,7 @@ const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } cat
 
 // --- parameter QR, lalu bersihkan URL supaya token tidak dipakai ulang
 const P = new URLSearchParams(location.search);
-const POS = (P.get('pos') || '').toUpperCase();
+let POS = (P.get('pos') || '').toUpperCase();
 let TOKEN = P.get('t') || '';
 if (P.has('t')) history.replaceState(null, '', location.pathname + (POS ? '?pos=' + encodeURIComponent(POS) : ''));
 
@@ -447,6 +461,66 @@ function surat(z){
 $('suratX').onclick = () => { $('surat').classList.add('hide'); clearInterval(suratTimer); };
 $('izList').addEventListener('click', e => { const b = e.target.closest('[data-surat]'); if (b) { const z = izinSaya.find(x => x.id === b.dataset.surat); if (z) surat(z); } });
 $('keIzin').onclick = () => document.querySelector('nav button[data-t="tIzin"]').click();
+
+// --- scan QR dari dalam aplikasi
+let pindaiJalan = false, pindaiStream = null;
+function stopPindai(){ pindaiJalan = false; if (pindaiStream) pindaiStream.getTracks().forEach(t => t.stop()); pindaiStream = null; $('pindai').classList.add('hide'); }
+function muatJsQR(){ return window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; sc.onload = ok; sc.onerror = () => no(new Error('Gagal memuat pemindai QR.')); document.head.appendChild(sc); }); }
+async function bacaQR(teks){
+  let u; try { u = new URL(teks); } catch(e) { $('pSt').textContent = 'Ini bukan QR absen. Arahkan ke QR di tablet pos.'; return false; }
+  const pos = (u.searchParams.get('pos') || '').toUpperCase(), t = u.searchParams.get('t') || '';
+  if (!pos) { $('pSt').textContent = 'Ini bukan QR absen. Arahkan ke QR di tablet pos.'; return false; }
+  stopPindai(); POS = pos; TOKEN = t;
+  $('posChip').textContent = pos;
+  try { posInfo = await api('posInfo', {pos}); $('posChip').textContent = '📍 ' + posInfo.nama; } catch(e) { toast(e.message); }
+  $('vRes').classList.add('hide'); tab = 'tAbsen'; render();
+  if (navigator.vibrate) navigator.vibrate(60);
+  return true;
+}
+$('btnScan').onclick = async () => {
+  $('pindai').classList.remove('hide'); $('pSt').textContent = 'Membuka kamera…';
+  try {
+    pindaiStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+    const v = $('pvid'); v.srcObject = pindaiStream; await v.play().catch(() => {});
+    let det = null;
+    if ('BarcodeDetector' in window) { try { det = new BarcodeDetector({formats: ['qr_code']}); } catch(e) {} }
+    if (!det) await muatJsQR();
+    const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
+    $('pSt').textContent = 'Mencari QR…'; pindaiJalan = true;
+    const loop = async () => {
+      if (!pindaiJalan) return;
+      try {
+        if (v.videoWidth) {
+          let teks = null;
+          if (det) { const r = await det.detect(v); if (r.length) teks = r[0].rawValue; }
+          else { const w = 480, h = Math.round(480 * v.videoHeight / v.videoWidth); c.width = w; c.height = h; g.drawImage(v, 0, 0, w, h); const r = jsQR(g.getImageData(0, 0, w, h).data, w, h); if (r) teks = r.data; }
+          if (teks && await bacaQR(teks)) return;
+        }
+      } catch(e) {}
+      setTimeout(loop, 200);
+    };
+    loop();
+  } catch(e) { stopPindai(); toast(e && e.name === 'NotAllowedError' ? 'Izinkan akses kamera untuk scan QR.' : (e.message || 'Kamera tidak bisa dibuka.')); }
+};
+$('pX').onclick = stopPindai;
+
+// --- pasang aplikasi (PWA)
+let promptPasang = null;
+const sudahApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function tampilPasang(){
+  if (sudahApp()) return $('boxPasang').classList.add('hide');
+  if (promptPasang) { $('boxPasang').classList.remove('hide'); return; }
+  if (iOS) { $('pasangTxt').innerHTML = 'Di iPhone: tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas) di Safari, lalu pilih <b>Tambah ke Layar Utama</b>.'; $('btnPasang').classList.add('hide'); $('boxPasang').classList.remove('hide'); }
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; tampilPasang(); });
+addEventListener('appinstalled', () => { $('boxPasang').classList.add('hide'); toast('Aplikasi Absensi terpasang. Cari ikon "Absensi" di layar HP.'); });
+$('btnPasang').onclick = async () => {
+  if (!promptPasang) return toast('Buka menu ⋮ di Chrome lalu pilih "Instal aplikasi" / "Tambahkan ke layar utama".');
+  promptPasang.prompt(); await promptPasang.userChoice.catch(() => {}); promptPasang = null; tampilPasang();
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+tampilPasang();
 
 // --- navigasi
 document.querySelector('nav').onclick = e => {
