@@ -117,7 +117,7 @@ td small{color:var(--mut)}
 
     <!-- IZIN -->
     <section id="s-izin" class="hide">
-      <div class="bar" style="margin-bottom:14px"><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><select id="iJn"><option value="">Semua jenis</option><option>IZIN</option><option>SAKIT</option><option>CUTI</option><option>KELUAR</option></select><button class="btn g" id="iLoad">Muat ulang</button></div>
+      <div class="bar" style="margin-bottom:14px"><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><select id="iJn"><option value="">Semua jenis</option><option>IZIN</option><option>SAKIT</option><option>CUTI</option><option>KELUAR</option><option>DINAS</option></select><button class="btn g" id="iLoad">Muat ulang</button></div>
       <div class="card"><div class="tw" id="iTable"></div></div>
     </section>
 
@@ -278,7 +278,7 @@ async function loadHarian(){
     const d = new Date(H.tgl + 'T00:00:00');
     $('hStats').innerHTML = [
       ['Karyawan aktif', r.aktif, ''], ['Hadir', r.hadir, 'ok'], ['Terlambat', r.telat, 'w'], ['Belum pulang', r.belumPulang, ''],
-      ['Izin/Sakit/Cuti', r.izin, ''], ['Izin keluar', r.keluar, ''], ['Sedang di luar', r.sedangKeluar, r.sedangKeluar ? 'w' : ''], [H.hariKerja ? 'Belum hadir*' : 'Hari libur', H.hariKerja ? r.belum : HARI[d.getDay()], H.hariKerja && r.belum ? 'bad' : ''],
+      ['Izin/Sakit/Cuti/Dinas', r.izin, ''], ['Izin keluar', r.keluar, ''], ['Sedang di luar', r.sedangKeluar, r.sedangKeluar ? 'w' : ''], [H.hariKerja ? 'Belum hadir*' : 'Hari libur', H.hariKerja ? r.belum : HARI[d.getDay()], H.hariKerja && r.belum ? 'bad' : ''],
       ['Izin menunggu', r.izinMenunggu, r.izinMenunggu ? 'w' : '']
     ].map(x => `<div class="stat ${x[2]}"><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('');
     drawHarian();
@@ -407,7 +407,7 @@ $('lOk').onclick = () => setLembur('DISETUJUI'); $('lNo').onclick = () => setLem
 /* ---------- REKAP ---------- */
 let R = null;
 const RCOLS = [['ID','id'],['Nama','nama'],['PT','pt'],['Departemen','dept'],['Jabatan','jabatan'],['Grup','grup'],['Hari kerja','hk'],['Hadir','hadir'],['Telat (x)','telatX'],['Telat (menit)','telatM'],
-  ['Plg cepat (x)','pcX'],['Tdk absen pulang','tanpaPulang'],['Izin','izin'],['Sakit','sakit'],['Cuti','cuti'],['Izin keluar (x)','keluarX'],['Izin keluar (jam)','keluarJam'],['Tanpa ket.','tanpaKet'],['Lembur disetujui (jam)','lemburJam'],['Lembur menunggu (jam)','lemburTungguJam']];
+  ['Plg cepat (x)','pcX'],['Tdk absen pulang','tanpaPulang'],['Izin','izin'],['Sakit','sakit'],['Cuti','cuti'],['Dinas luar','dinas'],['Izin keluar (x)','keluarX'],['Izin keluar (jam)','keluarJam'],['Tanpa ket.','tanpaKet'],['Lembur disetujui (jam)','lemburJam'],['Lembur menunggu (jam)','lemburTungguJam']];
 async function loadRekap(){
   await busy($('s-rekap'), async () => { R = await A('rekap', {bulan: $('rBln').value}); drawRekap(); });
 }
