@@ -81,6 +81,7 @@ td small{color:var(--mut)}
   <form id="fLogin">
     <h1>Back Office Absensi</h1>
     <p>PT Sumi Win Mukti · PT Garuda Aluminium Nusantara</p>
+    <input id="lnama" placeholder="Nama Anda (tercatat saat menyetujui)" autocomplete="name" style="letter-spacing:0;font-size:16px;margin-bottom:10px">
     <input type="password" id="pin" placeholder="PIN" inputmode="numeric" autocomplete="current-password">
     <button class="btn t" id="bLogin">Masuk</button>
     <p id="lErr" style="color:var(--bad);margin:12px 0 0"></p>
@@ -172,7 +173,7 @@ td small{color:var(--mut)}
     <!-- PENGATURAN -->
     <section id="s-atur" class="hide">
       <div class="card">
-        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos & QR</button><button data-v="Libur">Hari Libur</button><button data-v="Tungku" id="tabTungku">Tungku Borongan</button><button data-v="Setting" id="tabSetting">Setting & PIN</button>
+        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos & QR</button><button data-v="Libur">Hari Libur</button><button data-v="Tungku" id="tabTungku">Tungku Borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan Telat</button><button data-v="Setting" id="tabSetting">Setting & PIN</button>
           <span class="sp"><button class="btn g s" id="aAdd">+ Baris</button> <button class="btn t s" id="aSave">Simpan</button></span></div>
         <div class="tw" id="aTable"></div>
         <div class="note" id="aNote"></div>
@@ -202,7 +203,7 @@ let antri = 0;
 function progres(d){ antri = Math.max(0, antri + d); $('prog').classList.toggle('on', antri > 0); }
 function segarkan(){ Object.keys(CACHE).forEach(k => delete CACHE[k]); cache = {}; }
 async function A(action, data){
-  const body = Object.assign({sesi: S && S.sesi, pt: $('pt').value}, data || {}), key = action + '|' + JSON.stringify(body), ttl = BACA[action];
+  const body = Object.assign({sesi: S && S.sesi, pt: $('pt').value, nama: S && S.nama}, data || {}), key = action + '|' + JSON.stringify(body), ttl = BACA[action];
   if (ttl && CACHE[key] && Date.now() - CACHE[key].t < ttl * 1000) return CACHE[key].v;
   if (ttl && CACHE[key] && CACHE[key].p) return CACHE[key].p;
   if (!ttl) segarkan();
@@ -237,7 +238,9 @@ function xlsx(name, sheets){
 /* ---------- login ---------- */
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('lErr').textContent = ''; $('bLogin').disabled = true;
-  try { S = await api('login', {pin: $('pin').value}); localStorage.setItem('bo_sesi', JSON.stringify(S)); $('pin').value = ''; boot(); }
+  const nm = $('lnama').value.trim();
+  if (nm.length < 3) { $('lErr').textContent = 'Isi nama Anda dulu.'; $('bLogin').disabled = false; return; }
+  try { S = await api('login', {pin: $('pin').value}); S.nama = nm; localStorage.setItem('bo_sesi', JSON.stringify(S)); localStorage.setItem('bo_nama', nm); $('pin').value = ''; boot(); }
   catch(err) { $('lErr').textContent = err.message; }
   finally { $('bLogin').disabled = false; }
 };
@@ -251,8 +254,9 @@ function boot(){
   if (!ALLX()) $('pt').value = S.scope;
   $('tabSetting').classList.toggle('hide', !ALLX());
   $('aAdd').classList.toggle('hide', !ALLX()); $('aSave').classList.toggle('hide', !ALLX());
-  $('scopeTxt').textContent = S.scope === 'PAY' ? 'Login: Payroll (semua PT)' : ALLX() ? 'Login: HRD Pusat (semua PT)' : 'Login: Admin ' + S.scope;
-  $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX());
+  $('lnama').value = S.nama || '';
+  $('scopeTxt').textContent = (S.nama ? S.nama + ' · ' : '') + '' + (S.scope === 'PAY' ? 'Login: Payroll (semua PT)' : ALLX() ? 'Login: HRD Pusat (semua PT)' : 'Login: Admin ' + S.scope);
+  $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX()); $('tabTelat').classList.toggle('hide', !ALLX());
   $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
   const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
   go('harian');
@@ -368,17 +372,47 @@ async function loadIzin(){
       {h:'Tanggal', f:r => r.Jenis === 'KELUAR' ? `${esc(r.Mulai)}<br>${keluarTxt(r.Jam_Keluar, r.Jam_Kembali, r.Aktual_Keluar, r.Aktual_Kembali)}` : `${esc(r.Mulai)}<br><small>s/d ${esc(r.Selesai)}</small>`},
       {h:'Hari kerja', c:'num', f:r => r.Jenis === 'KELUAR' ? '' : esc(r.Hari)}, {h:'Alasan', f:r => esc(r.Alasan)},
       {h:'Status', f:r => `<span class="bd ${stB(r.Status)}">${esc(r.Status)}</span>${r.Diproses_Oleh ? `<br><small>${esc(r.Diproses_Oleh)} ${esc(r.Diproses_Pada.slice(0,16))}</small>` : ''}`},
-      {h:'', f:r => r.Status === 'MENUNGGU' ? `<button class="btn t s" data-i="${esc(r.ID)}" data-s="DISETUJUI">Setujui</button> <button class="btn r s" data-i="${esc(r.ID)}" data-s="DITOLAK">Tolak</button>`
-        : `<button class="btn g s" data-i="${esc(r.ID)}" data-s="MENUNGGU">Batalkan</button>`}
+      {h:'', f:r => (r.Status === 'MENUNGGU' ? `<button class="btn t s" data-i="${esc(r.ID)}" data-s="DISETUJUI">Setujui</button> <button class="btn r s" data-i="${esc(r.ID)}" data-s="DITOLAK">Tolak</button>`
+        : `<button class="btn g s" data-i="${esc(r.ID)}" data-s="MENUNGGU">Batalkan</button>`)
+        + (r.Jenis === 'KELUAR' ? `<br><button class="btn g s" style="margin-top:4px" data-sr="${esc(r.ID)}">📄 Surat</button>${r.Foto_Keluar || r.Foto_Kembali ? ` <button class="btn g s" style="margin-top:4px" data-fk="${esc(r.ID)}">📷</button>` : ''}` : '')}
     ], I, 'Tidak ada pengajuan.');
   });
 }
 $('iSt').onchange = loadIzin; $('iJn').onchange = loadIzin; $('iLoad').onclick = () => { segarkan(); loadIzin(); };
 $('iTable').onclick = async e => {
+  const sr = e.target.closest('[data-sr]'), fk = e.target.closest('[data-fk]');
+  if (sr) return suratBO(I.find(r => r.ID === sr.dataset.sr));
+  if (fk) return fotoKeluar(I.find(r => r.ID === fk.dataset.fk));
   const b = e.target.closest('[data-i]'); if (!b) return;
   await busy($('iTable'), async () => { await A('izinSet', {id: b.dataset.i, status: b.dataset.s}); toast('Status diperbarui.'); });
   loadIzin();
 };
+
+function suratHTML(r){
+  const perj = r.Aktual_Kembali ? 'Sudah kembali ' + r.Aktual_Kembali : r.Aktual_Keluar ? 'Keluar ' + r.Aktual_Keluar + ' — belum kembali' : 'Belum keluar';
+  const st = {DISETUJUI: ['#dcfce7', '#166534', '✓ DISETUJUI'], DITOLAK: ['#fee2e2', '#991b1b', '✕ DITOLAK']}[r.Status] || ['#ffedd5', '#9a3412', '⏳ MENUNGGU'];
+  return `<div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;color:#0f172a">
+    <div style="background:#0f2238;color:#fff;padding:14px 18px"><b style="font-size:17px;letter-spacing:1px">SURAT IZIN KELUAR</b><br><small style="opacity:.75">${r.PT === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti'} · No. ${esc(r.ID)}</small></div>
+    <div style="margin:12px 18px 0;padding:10px;border-radius:10px;text-align:center;font-weight:800;background:${st[0]};color:${st[1]}">${st[2]}</div>
+    <table style="width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:13.5px">${[['Nama', r.Nama + ' (' + r.ID_Karyawan + ')'], ['Tanggal', r.Mulai], ['Jam keluar', r.Jam_Keluar], ['Jam kembali', r.Jam_Kembali || 'Tidak kembali'],
+      ['Keperluan', r.Alasan], ['Diajukan', (r.Diajukan || '').slice(0, 16)], [r.Status === 'DITOLAK' ? 'Ditolak oleh' : 'Disetujui oleh', r.Diproses_Oleh || '—'], ['Pada', (r.Diproses_Pada || '').slice(0, 16) || '—'], ['Realisasi', perj]]
+      .map(([k, v]) => `<tr><td style="padding:5px 18px;color:#64748b;width:120px">${k}</td><td style="padding:5px 18px 5px 0;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:10px 18px 16px;text-align:center;font-size:12px;color:#64748b"><div><div style="height:46px;border-bottom:1px solid #94a3b8"></div>Pemohon</div><div><div style="height:46px;border-bottom:1px solid #94a3b8"></div>${esc((r.Diproses_Oleh || 'Atasan / HRD').split(' · ')[0])}</div></div></div>`;
+}
+function suratBO(r){
+  modal('Surat izin keluar — ' + r.Nama, suratHTML(r), async () => {
+    const w = window.open('', '_blank'); if (!w) throw new Error('Popup diblokir browser.');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Surat izin keluar ${esc(r.Nama)}</title><style>@page{size:A5;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${suratHTML(r)}<script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close();
+  }, '🖨 Cetak');
+}
+function fotoKeluar(r){
+  const blok = (j, id, ak) => `<div style="text-align:center"><b>${j} ${esc((ak || '').slice(0, 5))}</b><div data-img="${esc(id || '')}" style="margin:8px auto;width:220px;height:293px;background:#f1f5f9;border-radius:12px;display:grid;place-items:center;overflow:hidden;color:var(--mut)">${id ? 'Memuat…' : 'Tidak ada foto'}</div>
+    ${ak && /\(([-\d.]+),([-\d.]+)\)/.test(ak) ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${ak.match(/\(([-\d.]+),([-\d.]+)\)/).slice(1).join(',')}">📍 Lihat lokasi</a>` : ''}</div>`;
+  const m = modal('Foto izin keluar — ' + r.Nama + ' · ' + r.Mulai, `<div class="g2">${blok('Keluar', r.Foto_Keluar, r.Aktual_Keluar)}${blok('Kembali', r.Foto_Kembali, r.Aktual_Kembali)}</div>`);
+  m.querySelectorAll('[data-img]').forEach(async el => { if (!el.dataset.img) return;
+    try { el.innerHTML = `<img src="${await A('fotoGet', {id: el.dataset.img})}" style="width:100%;height:100%;object-fit:cover">`; } catch (e) { el.textContent = 'Foto sudah dihapus'; } });
+}
 
 /* ---------- LEMBUR ---------- */
 let L = [];
@@ -506,7 +540,7 @@ const PCOLS = [['Karyawan', r => `<b>${esc(r.Nama)}</b><br><small>${esc(r.ID_Kar
   ['Upah', r => IDR(+r.Gaji_Pokok + +r.Upah_Harian_Total + +r.Borongan_Rp) + (+r.Borongan_Kg ? `<br><small>${(+r.Borongan_Kg).toLocaleString('id-ID')} kg</small>` : '')],
   ['Tunjangan', r => IDR(+r.Tunj_Jabatan + +r.Tunj_Hadir + +r.Tunj_Transport + +r.Tunj_Lain + +r.Tunj_PPh)],
   ['Lembur', r => +r.Lembur_Rp ? IDR(r.Lembur_Rp) + `<br><small>${(+r.Lembur_Jam).toLocaleString('id-ID')} jam</small>` : ''],
-  ['Tambah/ Pot. lain', r => (+r.Tambahan ? '+' + IDR(r.Tambahan) : '') + (+r.Potongan_Lain ? '<br>−' + IDR(r.Potongan_Lain) : '') + (+r.Potong_Alpha ? '<br>−' + IDR(r.Potong_Alpha) + ' <small>alpha</small>' : '')],
+  ['Tambah/ Pot. lain', r => (+r.Tambahan ? '+' + IDR(r.Tambahan) : '') + (+r.Potongan_Lain ? '<br>−' + IDR(r.Potongan_Lain) : '') + (+r.Potong_Alpha ? '<br>−' + IDR(r.Potong_Alpha) + ' <small>alpha</small>' : '') + (+r.Potong_Telat ? '<br>−' + IDR(r.Potong_Telat) + ` <small>telat ${r.Telat_Kali}×</small>` : '')],
   ['Gaji kotor', r => `<b>${IDR(r.Gaji_Kotor)}</b>`],
   ['BPJS karyawan', r => IDR(+r.Kes_Kary + +r.JHT_Kary + +r.JP_Kary)],
   ['PPh 21', r => IDR(r.PPh21) + `<br><small>${esc(r.Tarif_PPh)}${+r.PPh_Ditanggung_Prsh ? ' · ditanggung prsh' : ''}</small>`],
@@ -593,6 +627,7 @@ function slipHTML(r, bulan){
         ${row('Tunjangan jabatan', v('Tunj_Jabatan'))}${row('Tunjangan hadir', v('Tunj_Hadir'))}${row('Tunjangan transport', v('Tunj_Transport'))}${row('Tunjangan lain', v('Tunj_Lain'))}
         ${row('Lembur', v('Lembur_Rp'), v('Lembur_Jam') ? v('Lembur_Jam').toLocaleString('id-ID') + ' jam' : '')}${row('Tambahan / bonus', v('Tambahan'))}${row('Tunjangan PPh 21', v('Tunj_PPh'))}
         ${v('Potong_Alpha') ? `<tr><td>Potongan alpha <small>${v('Alpha')} hari</small></td><td>−${IDR(v('Potong_Alpha'))}</td></tr>` : ''}
+        ${v('Potong_Telat') ? `<tr><td>Potongan terlambat <small>${v('Telat_Kali')}× · ${v('Telat_Menit')} menit</small></td><td>−${IDR(v('Potong_Telat'))}</td></tr>` : ''}
         <tr class="tot"><td>Total pendapatan</td><td>${IDR(v('Gaji_Kotor'))}</td></tr></table>
       <table class="out"><tr><th colspan="2">Potongan</th></tr>
         ${row('BPJS Kesehatan', v('Kes_Kary'), '1%')}${row('BPJS JHT', v('JHT_Kary'), '2%')}${row('BPJS Jaminan Pensiun', v('JP_Kary'), '1%')}
@@ -715,6 +750,7 @@ const ATUR = {
     sel: {2: ['ALL','SWM','GAN'], 3: ['DINAMIS','STATIS']}},
   Libur: {note: 'Tanggal libur nasional / cuti bersama. PT: ALL / SWM / GAN.', sel: {2: ['ALL','SWM','GAN']}, type: {0: 'date'}},
   Tungku: {note: 'Tarif borongan per kg untuk tiap tungku. Anggota: ID karyawan borongan default di tungku itu, pisahkan koma (mis. SWM-0005,SWM-0006,SWM-0007). Anggota bisa diubah saat input kg harian.', sel: {2: ['ALL','SWM','GAN']}},
+  Potongan_Telat: {note: 'Potongan per kejadian terlambat: telat sampai N menit dipotong Rp sekian (mis. sampai 5 menit = 5.000, sampai 10 menit = 10.000, dst.). Telat lebih dari baris terakhir: ditambah TELAT_LEBIH_PER_5_MENIT per 5 menit (atur di Setting). Toleransi telat (TOLERANSI_TELAT_MENIT) tetap berlaku — telat di bawah toleransi tidak dihitung. Dipotong saat Hitung gaji di menu Payroll.', type: {0: 'number', 1: 'number'}},
   Setting: {note: 'Ganti semua PIN default sebelum dipakai. Perubahan setting berlaku maksimal 2 menit setelah disimpan.', ro: {0: 1, 2: 1}}
 };
 $('aTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; [...$('aTabs').querySelectorAll('button[data-v]')].forEach(x => x.classList.toggle('on', x === b)); T.nama = b.dataset.v; loadAtur(); };
@@ -787,6 +823,7 @@ function cetakQR(kode, nama){
   }, 200);
 }
 
+try { $('lnama').value = localStorage.getItem('bo_nama') || ''; } catch (e) {}
 if (S) boot();
 </script>
 </body>
