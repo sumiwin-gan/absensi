@@ -48,7 +48,7 @@ label{font-size:13px;font-weight:700;color:var(--mut);display:block;margin:12px 
 .info{background:linear-gradient(135deg,#475569,#334155)}.err{background:linear-gradient(135deg,#dc2626,#b91c1c)}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
 .b-warn{background:#ffedd5;color:#9a3412}.b-ok{background:#dcfce7;color:#166534}.b-mut{background:#f1f5f9;color:#475569}.b-bad{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:700 14px 'Plus Jakarta Sans';cursor:pointer;color:var(--ink)}
 .seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -109,6 +109,10 @@ nav button.on{color:var(--navy)}
     <div class="card hide" id="vScan">
       <div class="scan"><div class="qr">▦</div><h2 style="margin-top:8px">Scan QR di pos absen</h2>
       <p class="muted">Buka kamera HP, arahkan ke QR yang tampil di pos/gerbang. Halaman ini akan terbuka otomatis.</p></div>
+      <div id="boxDinas" class="hide" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px;text-align:center">
+        <p class="muted" id="dinasTxt"></p>
+        <button class="btn big" id="btnDinas" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 10px 24px rgba(124,58,237,.3)">🧳 ABSEN DINAS LUAR</button>
+        <p class="muted" style="margin-top:8px;font-size:13px">Tanpa scan QR · wajib selfie & lokasi GPS</p></div>
     </div>
     <div class="card hide" id="vReady">
       <div class="who"><div class="avatar" id="av"></div><div><b id="nm"></b><span class="muted" id="inf"></span></div></div>
@@ -126,7 +130,7 @@ nav button.on{color:var(--navy)}
       <h2>Ajukan Izin / Sakit / Cuti</h2>
       <p class="muted" id="izWho"></p>
       <label>Jenis</label>
-      <div class="seg" id="seg"><button data-v="IZIN" class="on">Izin</button><button data-v="SAKIT">Sakit</button><button data-v="CUTI">Cuti</button><button data-v="KELUAR">Keluar</button></div>
+      <div class="seg" id="seg"><button data-v="IZIN" class="on">Izin</button><button data-v="SAKIT">Sakit</button><button data-v="CUTI">Cuti</button><button data-v="KELUAR">Keluar</button><button data-v="DINAS">Dinas luar</button></div>
       <p class="muted hide" id="klInfo" style="margin-top:10px;font-size:13px">Izin keluar pabrik sementara di jam kerja. Setelah disetujui HRD, scan QR di pos saat keluar dan saat kembali.</p>
       <div class="row2"><div><label id="lbM">Mulai</label><input type="date" id="izM"></div><div id="boxS"><label>Sampai</label><input type="date" id="izS"></div></div>
       <div class="row2 hide" id="boxJam"><div><label>Jam keluar</label><input type="time" id="izJK"></div><div><label>Jam kembali</label><input type="time" id="izJB"></div></div>
@@ -190,6 +194,7 @@ function render(){
   if (tab === 'tAbsen') {
     const bisa = POS && (TOKEN || (posInfo && posInfo.mode === 'STATIS'));
     $('vScan').classList.toggle('hide', !!bisa || !$('vRes').classList.contains('hide'));
+    if (!bisa) cekDinas();
     $('vReady').classList.toggle('hide', !bisa || !$('vRes').classList.contains('hide'));
     if (bisa) { cekKeluar(); if (posInfo && posInfo.gps) siapkanGPS(); if (posInfo && posInfo.selfie) siapkanWajah().catch(() => {}); }
   }
@@ -318,22 +323,35 @@ $('btnKeluar').onclick = async () => {
 };
 
 // --- absen
-$('btnAbsen').onclick = async () => {
-  const b = $('btnAbsen'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Memproses…';
+async function doAbsen(b, dinas){
+  const label = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span>Memproses…';
+  const info = dinas ? dinasInfo : posInfo;
   try {
     let g = null, foto = '';
-    if (!posInfo || posInfo.gps) {
+    if (!info || info.gps) {
       b.innerHTML = '<span class="spin"></span>Mengambil lokasi…'; g = await lokasi();
-      if (!g && (!posInfo || posInfo.gps)) throw new Error('Lokasi tidak bisa diambil. Aktifkan GPS dan izinkan akses lokasi untuk browser ini, lalu coba lagi.');
+      if (!g) throw new Error('Lokasi tidak bisa diambil. Aktifkan GPS dan izinkan akses lokasi untuk browser ini, lalu coba lagi.');
     }
-    if (!posInfo || posInfo.selfie) { b.innerHTML = '<span class="spin"></span>Membuka kamera…'; foto = await ambilSelfie({nama: me.nama, id: me.id, pos: posInfo ? posInfo.nama : POS, gps: g}); }
+    if (!info || info.selfie) { b.innerHTML = '<span class="spin"></span>Membuka kamera…'; foto = await ambilSelfie({nama: me.nama, id: me.id, pos: dinas ? 'Dinas luar' : (posInfo ? posInfo.nama : POS), gps: g}); }
     b.innerHTML = '<span class="spin"></span>Menyimpan absen & foto…';
-    const r = await api('absen', {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto});
+    const r = await api('absen', dinas ? {id: me.id, dinas: true, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto}
+      : {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto});
     hasil(r);
   } catch(e) {
     hasil({jenis:'ERR', pesan:e.message});
-  } finally { b.disabled = false; b.textContent = 'ABSEN SEKARANG'; }
-};
+  } finally { b.disabled = false; b.textContent = label; }
+}
+$('btnAbsen').onclick = () => doAbsen($('btnAbsen'), false);
+$('btnDinas').onclick = () => doAbsen($('btnDinas'), true);
+let dinasInfo = null;
+async function cekDinas(){
+  $('boxDinas').classList.add('hide');
+  if (!me) return;
+  try { dinasInfo = await api('dinasHariIni', {id: me.id}); } catch(e) { dinasInfo = null; }
+  if (!dinasInfo) return;
+  $('dinasTxt').textContent = 'Dinas luar disetujui: ' + dinasInfo.tujuan + ' (' + dinasInfo.mulai + (dinasInfo.selesai !== dinasInfo.mulai ? ' s/d ' + dinasInfo.selesai : '') + ')';
+  $('boxDinas').classList.remove('hide'); siapkanGPS(); siapkanWajah().catch(() => {});
+}
 function hasil(r){
   let h = '';
   if (r.jenis === 'MASUK') h = `<div class="res ok"><div class="ic">✓</div><h3>ABSEN MASUK BERHASIL</h3><div class="jam">${esc(r.jam)}</div>
@@ -356,7 +374,8 @@ function hasil(r){
 
 // --- izin
 $('seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; jenis = b.dataset.v; [...$('seg').children].forEach(x => x.classList.toggle('on', x === b));
-  const kl = jenis === 'KELUAR'; ['klInfo','boxJam','klNote'].forEach(i => $(i).classList.toggle('hide', !kl)); $('boxS').classList.toggle('hide', kl); $('lbM').textContent = kl ? 'Tanggal' : 'Mulai'; };
+  const kl = jenis === 'KELUAR';
+  $('izA').placeholder = jenis === 'DINAS' ? 'Tujuan & keperluan dinas (mis. Kunjungan customer PT ABC, Cikarang)' : 'Tulis alasan singkat…'; ['klInfo','boxJam','klNote'].forEach(i => $(i).classList.toggle('hide', !kl)); $('boxS').classList.toggle('hide', kl); $('lbM').textContent = kl ? 'Tanggal' : 'Mulai'; };
 const today = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('izM').value = today; $('izS').value = today;
 $('izM').onchange = () => { if ($('izS').value < $('izM').value) $('izS').value = $('izM').value; };
@@ -364,7 +383,7 @@ $('izKirim').onclick = async () => {
   const b = $('izKirim'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Mengirim…';
   try {
     const r = await api('izinAjukan', {id: me.id, jenis, mulai: $('izM').value, selesai: $('izS').value, alasan: $('izA').value, jamKeluar: $('izJK').value, jamKembali: $('izJB').value});
-    toast(jenis === 'KELUAR' ? 'Izin keluar terkirim. Menunggu persetujuan HRD.' : 'Pengajuan terkirim (' + r.hari + ' hari kerja). Menunggu persetujuan HRD.'); $('izA').value = ''; loadRiwayat();
+    toast(jenis === 'KELUAR' ? 'Izin keluar terkirim. Menunggu persetujuan HRD.' : jenis === 'DINAS' ? 'Pengajuan dinas luar terkirim. Setelah disetujui, absen lewat tombol Absen Dinas Luar.' : 'Pengajuan terkirim (' + r.hari + ' hari kerja). Menunggu persetujuan HRD.'); $('izA').value = ''; loadRiwayat();
   } catch(e) { toast(e.message); }
   finally { b.disabled = false; b.textContent = 'Kirim Pengajuan'; }
 };
