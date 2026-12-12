@@ -1014,7 +1014,7 @@ function drawData(){
       <div id="imPv"></div></div>
     <div class="fs danger"><h4>Hapus karyawan &amp; semua datanya</h4><p>Untuk data tes atau salah input. Karyawan yang resign cukup dinonaktifkan di menu Karyawan.</p>
       <label class="fl">Karyawan</label><input id="hkK" list="dlHk" placeholder="Ketik nama / ID" class="w"><datalist id="dlHk"></datalist>
-      <label class="fl">Ketik ulang nama karyawan untuk konfirmasi</label><input id="hkC" class="w" autocomplete="off">
+      <label class="fl">Ketik ulang nama karyawan untuk konfirmasi <span style="font-weight:400;color:var(--mut)">(karyawan yang sudah terhapus dari daftar: ketik ID-nya di kedua kolom)</span></label><input id="hkC" class="w" autocomplete="off">
       <p style="color:var(--mut);font-size:12px;margin-top:6px">Terhapus: data karyawan, data gaji, semua absensi, izin, borongan, tambahan/potongan, dan baris payroll di semua bulan. Tidak bisa dibatalkan.</p>
       <div class="act"><button class="btn r" id="hkGo">Hapus permanen</button></div></div>
     <div class="fs danger"><h4>Hapus data absensi per periode</h4><p>Membersihkan absensi tes. Data karyawan dan izin tidak terhapus.</p>
@@ -1149,9 +1149,9 @@ async function bacaImport(file){
   });
 }
 async function hapusKaryawan(){
-  const id = $('hkK').value.split(' — ')[0].trim().toUpperCase(), k = (await getKaryawan()).find(x => x.ID === id);
-  if (!k) return toast('Pilih karyawan dari daftar.', true);
-  if ($('hkC').value.trim().toLowerCase() !== k.Nama.trim().toLowerCase()) return toast('Konfirmasi nama tidak cocok. Ketik: ' + k.Nama, true);
+  const id = $('hkK').value.split(' — ')[0].trim().toUpperCase(), k = (await getKaryawan()).find(x => x.ID === id) || (/^[A-Z]+-\d+$/.test(id) ? {ID: id, Nama: id} : null);
+  if (!k) return toast('Pilih karyawan dari daftar, atau ketik ID-nya (mis. SWM-0002).', true);
+  if (![k.Nama, k.ID].map(x => x.trim().toLowerCase()).includes($('hkC').value.trim().toLowerCase())) return toast('Konfirmasi tidak cocok. Ketik: ' + k.Nama, true);
   modal('Hapus permanen ' + k.Nama + '?', `<p>Semua data <b>${esc(k.Nama)} (${esc(k.ID)})</b> akan dihapus dari semua bulan: data karyawan, gaji, absensi, izin, borongan, tambahan/potongan, dan payroll.</p><p style="margin-top:10px;color:var(--bad);font-weight:600">Tindakan ini tidak bisa dibatalkan.</p>`, async () => {
     const r = await A('dataHapusKaryawan', {id: k.ID, konfirmasi: $('hkC').value});
     toast(`${k.Nama} dihapus: ${r.absensi} absensi, ${r.izin} izin, ${r.borongan} borongan.`); cache.kar = null; $('hkK').value = ''; $('hkC').value = '';
