@@ -74,6 +74,12 @@ nav button.on{color:var(--navy)}
 .cam .st.s-ok{background:rgba(21,128,61,.92)}.cam .st.s-bad{background:rgba(185,28,28,.92)}
 .cam .row{display:flex;gap:10px;width:min(92vw,420px);flex:none}
 .cam .btn{flex:1;padding:14px}.cam .snap{background:#16a34a}.cam .snap:disabled{background:#3f3f46;color:#a1a1aa;opacity:1}
+.srt{background:#fff;border-radius:20px;overflow:hidden;color:var(--ink)}
+.srt .h{background:var(--navy);color:#fff;padding:16px 18px}.srt .h b{display:block;font-size:18px;letter-spacing:1px}.srt .h small{opacity:.75}
+.srt .sts{margin:14px 18px 0;border-radius:14px;padding:12px;text-align:center;font-weight:800;font-size:18px;letter-spacing:1px}
+.srt .sts.ok{background:#dcfce7;color:#166534}.srt .sts.wait{background:#ffedd5;color:#9a3412}.srt .sts.no{background:#fee2e2;color:#991b1b}
+.srt dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:14px 18px;margin:0;font-size:14px}.srt dt{color:var(--mut)}.srt dd{margin:0;font-weight:600}
+.srt .live{border-top:1px dashed var(--line);padding:12px 18px 16px;text-align:center;font-size:13px;color:var(--mut)}.srt .live b{display:block;font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:90%;z-index:9}
 </style>
 </head>
@@ -109,6 +115,8 @@ nav button.on{color:var(--navy)}
     <div class="card hide" id="vScan">
       <div class="scan"><div class="qr">▦</div><h2 style="margin-top:8px">Scan QR di pos absen</h2>
       <p class="muted">Buka kamera HP, arahkan ke QR yang tampil di pos/gerbang. Halaman ini akan terbuka otomatis.</p></div>
+ <button class="btn ghost" id="keIzin" style="margin-top:14px">📝 Ajukan izin / cuti / sakit / dinas</button>
+      <p class="muted" style="margin-top:8px;font-size:13px">Pengajuan tidak perlu scan QR. QR hanya untuk absen masuk & pulang.</p>
       <div id="boxDinas" class="hide" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px;text-align:center">
         <p class="muted" id="dinasTxt"></p>
         <button class="btn big" id="btnDinas" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 10px 24px rgba(124,58,237,.3)">🧳 ABSEN DINAS LUAR</button>
@@ -118,6 +126,7 @@ nav button.on{color:var(--navy)}
       <div class="who"><div class="avatar" id="av"></div><div><b id="nm"></b><span class="muted" id="inf"></span></div></div>
       <button class="btn big" id="btnAbsen">ABSEN SEKARANG</button>
       <button class="btn out hide" id="btnKeluar"></button>
+      <button class="link hide" id="btnSurat">📄 Lihat surat izin keluar</button>
       <p class="muted" style="text-align:center;margin-top:10px">Siapkan selfie (hanya 1 orang). Sistem otomatis menentukan absen masuk atau pulang.</p>
       <button class="link" id="ganti">Bukan saya? Ganti nama</button>
     </div>
@@ -153,6 +162,11 @@ nav button.on{color:var(--navy)}
   <div class="ttl" id="camT">Menyiapkan kamera…</div>
   <div class="vw"><video id="vid" playsinline muted autoplay></video><div class="ring" id="ring"></div><div class="st" id="camS">Menyiapkan kamera…</div></div>
   <div class="row"><button class="btn ghost" id="camX">Batal</button><button class="btn snap" id="camOk" disabled>📸 Ambil selfie</button></div>
+</div>
+
+<div class="cam hide" id="surat" style="background:rgba(15,34,56,.97);overflow:auto;justify-content:flex-start">
+  <div id="suratIsi" style="width:min(94vw,440px)"></div>
+  <div class="row"><button class="btn ghost" id="suratX">Tutup</button></div>
 </div>
 
 <nav>
@@ -305,19 +319,23 @@ function ambilSelfie(info){
 // --- izin keluar
 let keluar = null;
 async function cekKeluar(){
-  $('btnKeluar').classList.add('hide');
+  $('btnKeluar').classList.add('hide'); $('btnSurat').classList.add('hide');
   if (!me || !POS) return;
   try { keluar = await api('keluarHariIni', {id: me.id}); } catch(e) { keluar = null; }
   if (!keluar) return;
   $('btnKeluar').textContent = keluar.tahap === 'KELUAR' ? '🚪 SCAN IZIN KELUAR (' + keluar.jamKeluar + (keluar.jamKembali ? '–' + keluar.jamKembali : '') + ')' : '↩ SCAN KEMBALI DARI IZIN KELUAR';
-  $('btnKeluar').classList.remove('hide');
+  $('btnKeluar').classList.remove('hide'); $('btnSurat').classList.remove('hide');
+  if (keluar.selfie) siapkanWajah().catch(() => {});
 }
+$('btnSurat').onclick = async () => { try { const r = await api('riwayat', {id: me.id}); const z = r.izin.find(x => x.jenis === 'KELUAR' && x.status === 'DISETUJUI' && x.mulai === hariIni()); if (z) surat(z); } catch(e) { toast(e.message); } };
 $('btnKeluar').onclick = async () => {
   const b = $('btnKeluar'), t0 = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin" style="border-color:#fed7aa;border-top-color:#c2410c"></span>Memproses…';
   try {
-    let g = null;
-    if (posInfo && posInfo.gps) g = await getGPS();
-    hasil(await api('izinKeluarScan', {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc}));
+    let g = null, foto = '';
+    if ((posInfo && posInfo.gps) || keluar.gps) { g = await lokasi(); if (!g) throw new Error('Lokasi tidak bisa diambil. Aktifkan GPS lalu coba lagi.'); }
+    if (keluar.selfie) foto = await ambilSelfie({nama: me.nama, id: me.id, pos: (keluar.tahap === 'KELUAR' ? 'Izin keluar · ' : 'Kembali · ') + (posInfo ? posInfo.nama : POS), gps: g});
+    b.innerHTML = '<span class="spin" style="border-color:#fed7aa;border-top-color:#c2410c"></span>Menyimpan…';
+    hasil(await api('izinKeluarScan', {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto}));
   } catch(e) { hasil({jenis:'ERR', pesan:e.message}); }
   finally { b.disabled = false; b.textContent = t0; }
 };
@@ -395,15 +413,40 @@ const stBadge = s => ({MENUNGGU:'b-warn',DISETUJUI:'b-ok',DITOLAK:'b-bad'}[s] ||
 async function loadRiwayat(){
   try {
     const r = await api('riwayat', {id: me.id});
+    izinSaya = r.izin;
     $('riw').innerHTML = r.absen.length ? r.absen.map(a => `<div class="hist"><div><b>${fTgl(a.tgl)}</b><br><small class="muted">${esc(a.shift)} · ${fJam(a.masuk)} → ${fJam(a.pulang)}</small></div>
       <div style="text-align:right">${a.telat>0?`<span class="badge b-warn">Telat ${a.telat}m</span><br>`:''}${a.lembur>0?`<span class="badge ${stBadge(a.ls)}">Lembur ${(a.lembur/60).toLocaleString('id-ID')}j</span>`:''}${!a.pulang?'<span class="badge b-mut">Belum pulang</span>':''}</div></div>`).join('')
       : '<p class="muted">Belum ada data bulan ini.</p>';
     $('izList').innerHTML = r.izin.length ? r.izin.map(z => `<div class="hist"><div>${z.jenis === 'KELUAR'
         ? `<b>IZIN KELUAR</b> · ${esc(z.jamKeluar)}–${esc(z.jamKembali || 'tdk kembali')}<br><small class="muted">${esc(z.mulai)}${z.aktualKeluar ? ' · keluar ' + esc(z.aktualKeluar.slice(0,5)) : ''}${z.aktualKembali ? ' · kembali ' + esc(z.aktualKembali.slice(0,5)) : ''}</small>`
-        : `<b>${esc(z.jenis)}</b> · ${esc(z.hari)} hari<br><small class="muted">${esc(z.mulai)} s/d ${esc(z.selesai)}</small>`}</div><span class="badge ${stBadge(z.status)}">${esc(z.status)}</span></div>`).join('')
+        : `<b>${esc(z.jenis === 'DINAS' ? 'DINAS LUAR' : z.jenis)}</b> · ${esc(z.hari)} hari<br><small class="muted">${esc(z.mulai)} s/d ${esc(z.selesai)}</small>`}
+        ${z.oleh ? `<br><small class="muted">${z.status === 'DITOLAK' ? '✕ Ditolak' : '✓ Disetujui'} oleh ${esc(z.oleh)}</small>` : ''}
+        ${z.jenis === 'KELUAR' ? `<br><button class="link" style="margin-top:4px" data-surat="${esc(z.id)}">📄 Lihat surat izin keluar</button>` : ''}</div><span class="badge ${stBadge(z.status)}">${esc(z.status)}</span></div>`).join('')
       : '<p class="muted">Belum ada pengajuan.</p>';
   } catch(e) { $('riw').textContent = e.message; }
 }
+
+// --- surat izin keluar (ditunjukkan ke satpam)
+let izinSaya = [], suratTimer = null;
+const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function surat(z){
+  const st = z.status === 'DISETUJUI' ? ['ok', '✓ DISETUJUI'] : z.status === 'DITOLAK' ? ['no', '✕ DITOLAK'] : ['wait', '⏳ MENUNGGU PERSETUJUAN'];
+  const perj = z.aktualKembali ? 'Sudah kembali pukul ' + z.aktualKembali.slice(0, 5) : z.aktualKeluar ? 'Sedang di luar sejak ' + z.aktualKeluar.slice(0, 5) : 'Belum keluar';
+  const kadaluarsa = z.mulai !== hariIni();
+  $('suratIsi').innerHTML = `<div class="srt"><div class="h"><b>SURAT IZIN KELUAR</b><small>${z.pt === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti'} · No. ${esc(z.id)}</small></div>
+    <div class="sts ${kadaluarsa && z.status === 'DISETUJUI' ? 'no' : st[0]}">${kadaluarsa && z.status === 'DISETUJUI' ? 'BUKAN UNTUK HARI INI' : st[1]}</div>
+    <dl><dt>Nama</dt><dd>${esc(z.nama || me.nama)} (${esc(z.kid || me.id)})</dd><dt>Tanggal</dt><dd>${esc(fTgl(z.mulai))} ${esc(z.mulai.slice(0, 4))}</dd>
+      <dt>Jam keluar</dt><dd>${esc(z.jamKeluar)}</dd><dt>Jam kembali</dt><dd>${esc(z.jamKembali || 'Tidak kembali')}</dd><dt>Keperluan</dt><dd>${esc(z.alasan)}</dd>
+      <dt>Diajukan</dt><dd>${esc((z.diajukan || '').slice(0, 16))}</dd><dt>${z.status === 'DITOLAK' ? 'Ditolak oleh' : 'Disetujui oleh'}</dt><dd>${esc(z.oleh || '—')}</dd><dt>Pada</dt><dd>${esc((z.pada || '').slice(0, 16) || '—')}</dd>
+      <dt>Status</dt><dd>${esc(perj)}</dd></dl>
+    <div class="live">Ditunjukkan pada<b id="suratJam"></b>Jam berjalan — tangkapan layar tidak berlaku</div></div>`;
+  $('surat').classList.remove('hide');
+  const t = () => { const e = $('suratJam'); if (e) e.textContent = new Date().toLocaleTimeString('id-ID', {hour12: false}).replace(/\./g, ':'); };
+  t(); clearInterval(suratTimer); suratTimer = setInterval(t, 1000);
+}
+$('suratX').onclick = () => { $('surat').classList.add('hide'); clearInterval(suratTimer); };
+$('izList').addEventListener('click', e => { const b = e.target.closest('[data-surat]'); if (b) { const z = izinSaya.find(x => x.id === b.dataset.surat); if (z) surat(z); } });
+$('keIzin').onclick = () => document.querySelector('nav button[data-t="tIzin"]').click();
 
 // --- navigasi
 document.querySelector('nav').onclick = e => {
