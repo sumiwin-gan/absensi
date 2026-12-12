@@ -141,6 +141,9 @@ td small{color:var(--mut);font-size:12px}
 .opt label:has(input:checked){border-color:var(--acc);background:var(--acc-bg)}.opt input{margin-top:3px;accent-color:var(--acc)}.opt b{display:block;font-size:13.5px}.opt small{color:var(--mut);font-size:12.5px}
 .sim table td,.sim table th{padding:7px 10px}.sim td:first-child{min-width:0}
 .fbar{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:#f8fafc;position:sticky;bottom:0}
+.ang{min-width:280px}.ang select{height:32px;margin-top:6px;width:100%;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:2px;background:#e8f0fe;color:#1d4ed8;border-radius:6px;padding:2px 2px 2px 8px;font-size:12.5px;font-weight:600;margin:2px 4px 2px 0}
+.chip button{border:0;background:none;color:inherit;width:20px;height:20px;border-radius:4px;font-size:15px;line-height:1}.chip button:hover{background:rgba(29,78,216,.12)}
 .hide{display:none!important}
 .loading{opacity:.55;pointer-events:none;transition:opacity .15s}
 @media(max-width:900px){
@@ -302,7 +305,7 @@ let sec = 'harian', cache = {};
 
 function toast(m, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' e' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); }
 const CACHE = {}, BACA = {dashboard: 45, izinList: 45, lemburList: 45, rekap: 120, karyawanAll: 600, tabelGet: 600, gajiGet: 300, payrollGet: 120,
-  boronganHari: 60, boronganBulan: 120, penyesuaianList: 120, absensiBulan: 120, fotoGet: 3600};
+  boronganHari: 60, boronganBulan: 120, karyawanBorongan: 300, penyesuaianList: 120, absensiBulan: 120, fotoGet: 3600};
 let antri = 0;
 function progres(d){ antri = Math.max(0, antri + d); $('prog').classList.toggle('on', antri > 0); }
 function segarkan(){ Object.keys(CACHE).forEach(k => delete CACHE[k]); cache = {}; }
@@ -969,7 +972,7 @@ const ATUR = {
   Pos: {note: 'DINAMIS: QR tampil di tablet pos dan berganti tiap 30 detik (paling aman). STATIS: QR dicetak/ditempel, wajib isi Lat, Lng & Radius_m supaya absen hanya bisa di area pabrik. Radius kosong = GPS tidak dicek. Kunci dibuat otomatis jika kosong.',
     sel: {2: ['ALL','SWM','GAN'], 3: ['DINAMIS','STATIS']}},
   Libur: {note: 'Tanggal libur nasional / cuti bersama. PT: ALL / SWM / GAN.', sel: {2: ['ALL','SWM','GAN']}, type: {0: 'date'}},
-  Tungku: {note: 'Tarif borongan per kg untuk tiap tungku. Anggota: ID karyawan borongan default di tungku itu, pisahkan koma (mis. SWM-0005,SWM-0006,SWM-0007). Anggota bisa diubah saat input kg harian.', sel: {2: ['ALL','SWM','GAN']}},
+  Tungku: {note: 'Tarif borongan per kg untuk tiap tungku. Anggota dipilih dari karyawan yang jenis upahnya BORONGAN di Payroll → Data gaji (nama yang sudah dipakai di tungku lain diberi keterangan). Anggota bisa diganti saat input kg harian. Klik Simpan perubahan setelah selesai.', sel: {2: ['ALL','SWM','GAN']}},
   Potongan_Telat: {note: 'Potongan per kejadian terlambat: telat sampai N menit dipotong Rp sekian (mis. sampai 5 menit = 5.000, sampai 10 menit = 10.000, dst.). Telat lebih dari baris terakhir: ditambah TELAT_LEBIH_PER_5_MENIT per 5 menit (atur di Setting). Toleransi telat (TOLERANSI_TELAT_MENIT) tetap berlaku — telat di bawah toleransi tidak dihitung. Dipotong saat Hitung gaji di menu Payroll.', type: {0: 'number', 1: 'number'}},
   Setting: {note: 'Ganti semua PIN default sebelum dipakai. Perubahan setting berlaku maksimal 2 menit setelah disimpan.', ro: {0: 1, 2: 1}}
 };
@@ -978,12 +981,42 @@ async function loadAtur(){
   const atr = T.nama === 'ATURAN';
   $('aAdd').classList.toggle('hide', atr || !ALLX()); $('aSave').classList.toggle('hide', atr || !ALLX());
   if (atr) return loadAturan();
-  await busy($('s-atur'), async () => { const r = await A('tabelGet', {nama: T.nama}); T.head = r.head; T.rows = r.rows; drawAtur(); });
+  await busy($('s-atur'), async () => {
+    const [r, kb] = await Promise.all([A('tabelGet', {nama: T.nama}), T.nama === 'Tungku' ? A('karyawanBorongan').catch(() => []) : Promise.resolve(null)]);
+    T.head = r.head; T.rows = r.rows; if (kb) BORL = kb; drawAtur();
+  });
+}
+let BORL = [];
+function angCell(v, ri){
+  const ids = String(v || '').split(',').map(x => x.trim()).filter(Boolean), nm = {};
+  BORL.forEach(k => nm[k.id] = k.nama);
+  return `<div class="ang" data-ri="${ri}"><input type="hidden" data-c="4" value="${esc(ids.join(','))}"><div>${ids.map(id => `<span class="chip" title="${esc(id)}">${esc(nm[id] || id)}${nm[id] ? '' : ' <small>(bukan borongan)</small>'}<button type="button" data-rm="${esc(id)}" title="Hapus">×</button></span>`).join('') || '<small style="color:var(--mut)">Belum ada anggota</small>'}</div>
+    <select class="angAdd"><option value="">+ Tambah anggota…</option></select></div>`;
+}
+function isiOpsiAnggota(){
+  const rows = [...$('aTable').querySelectorAll('tbody tr')];
+  const dipakai = {};
+  rows.forEach(tr => { const kode = (tr.querySelector('[data-c="0"]') || {}).value || 'baris baru'; String((tr.querySelector('[data-c="4"]') || {}).value || '').split(',').filter(Boolean).forEach(id => dipakai[id] = kode); });
+  rows.forEach(tr => {
+    const sel = tr.querySelector('.angAdd'); if (!sel) return;
+    const pt = (tr.querySelector('[data-c="2"]') || {}).value || 'ALL', punya = String(tr.querySelector('[data-c="4"]').value).split(',');
+    const daftar = BORL.filter(k => (pt === 'ALL' || k.pt === pt) && !punya.includes(k.id)).sort((a, b) => a.nama.localeCompare(b.nama));
+    sel.innerHTML = `<option value="">${daftar.length ? '+ Tambah anggota…' : (BORL.length ? 'Semua karyawan borongan PT ini sudah dipilih' : 'Belum ada karyawan berjenis upah BORONGAN')}</option>` +
+      daftar.map(k => `<option value="${esc(k.id)}">${esc(k.nama)} · ${esc(k.id)}${dipakai[k.id] ? ' (di ' + esc(dipakai[k.id]) + ')' : ''}</option>`).join('');
+  });
+}
+function ubahAnggota(tr, tambah, hapus){
+  const h = tr.querySelector('[data-c="4"]'); let ids = String(h.value).split(',').filter(Boolean);
+  if (tambah && !ids.includes(tambah)) ids.push(tambah);
+  if (hapus) ids = ids.filter(x => x !== hapus);
+  tr.querySelector('.ang').outerHTML = angCell(ids.join(','), 0);
+  isiOpsiAnggota();
 }
 function readGrid(){ return [...$('aTable').querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('[data-c]')].map(i => i.value)); }
 function drawAtur(){
   const cfg = ATUR[T.nama], edit = ALLX();
   const cell = (v, i) => {
+    if (T.nama === 'Tungku' && i === 4 && edit) return angCell(v, 0);
     if (!edit || (cfg.ro && cfg.ro[i] && v)) return `<input data-c="${i}" value="${esc(v)}" ${edit ? 'readonly' : 'disabled'} style="background:#f8fafc">`;
     if (cfg.sel && cfg.sel[i]) return `<select data-c="${i}">${cfg.sel[i].map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
     return `<input data-c="${i}" type="${(cfg.type && cfg.type[i]) || 'text'}" value="${esc(v)}">`;
@@ -993,12 +1026,18 @@ function drawAtur(){
     T.rows.map((r, ri) => `<tr>${r.map((v, i) => `<td>${cell(v, i)}</td>`).join('')}${extra ? `<td style="white-space:nowrap"><button class="btn g s" data-qr="${ri}">${r[3] === 'STATIS' ? 'Cetak QR' : 'Layar QR'}</button>${edit ? ` <button class="btn g s" data-gps="${ri}" title="Isi Lat/Lng dari lokasi perangkat ini">📍</button>` : ''}</td>` : ''}${edit ? `<td><button class="btn g s" data-del="${ri}">✕</button></td>` : ''}</tr>`).join('')
   }</tbody></table>`;
   $('aNote').textContent = cfg.note;
+  if (T.nama === 'Tungku' && edit) isiOpsiAnggota();
 }
 $('aAdd').onclick = () => { T.rows = readGrid(); T.rows.push(T.head.map(() => '')); drawAtur(); };
 $('aSave').onclick = () => busy($('s-atur'), async () => {
   const n = await A('tabelSimpan', {nama: T.nama, rows: readGrid()}); toast(n + ' baris tersimpan.'); cache.shift = null; loadAtur();
 });
+$('aTable').addEventListener('change', e => {
+  if (e.target.classList.contains('angAdd') && e.target.value) ubahAnggota(e.target.closest('tr'), e.target.value);
+  else if (T.nama === 'Tungku' && e.target.matches('[data-c="2"]')) isiOpsiAnggota();
+});
 $('aTable').onclick = e => {
+  const rm = e.target.closest('[data-rm]'); if (rm) return ubahAnggota(rm.closest('tr'), null, rm.dataset.rm);
   const d = e.target.closest('[data-del]'), q = e.target.closest('[data-qr]'), g = e.target.closest('[data-gps]');
   if (d) { T.rows = readGrid(); T.rows.splice(+d.dataset.del, 1); drawAtur(); }
   if (g) {
