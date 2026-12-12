@@ -9,105 +9,187 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <style>
-:root{--navy:#0f2238;--navy2:#183553;--teal:#14b8a6;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#16a34a;--warn:#ea580c;--bad:#dc2626}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+:root{--brand:#0f2238;--brand2:#17324f;--acc:#0d9488;--acc2:#0f766e;--acc-bg:#e6f6f4;--ink:#0f172a;--ink2:#334155;--mut:#64748b;--mut2:#94a3b8;
+  --line:#e3e7ed;--line2:#eef1f5;--bg:#f4f6f9;--panel:#fff;--ok:#15803d;--warn:#c2410c;--bad:#dc2626;--h:38px;--r:8px;
+  --teal:var(--acc);--navy:var(--brand)}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{-webkit-font-smoothing:antialiased}
+body{font:14px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 button{font-family:inherit;cursor:pointer}
-input,select,textarea{font:500 14px 'Plus Jakarta Sans',sans-serif;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal)}
-.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:var(--navy);color:#fff;white-space:nowrap}
-.btn.t{background:var(--teal)}.btn.g{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn.r{background:var(--bad)}.btn.s{padding:5px 9px;font-size:12px;border-radius:8px}
-.btn:disabled{opacity:.5}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* kontrol */
+input,select,textarea{font:500 14px/1.4 'Plus Jakarta Sans',sans-serif;height:var(--h);padding:0 12px;border:1px solid #d4dae2;border-radius:var(--r);background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+textarea{height:auto;padding:10px 12px;resize:vertical}
+select{padding-right:30px;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center}
+input[type=checkbox]{height:16px;width:16px;accent-color:var(--acc);padding:0;vertical-align:middle}
+input:hover,select:hover,textarea:hover{border-color:#b9c2cd}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(13,148,136,.16)}
+input::placeholder,textarea::placeholder{color:var(--mut2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h);padding:0 14px;border:1px solid transparent;border-radius:var(--r);font-weight:600;font-size:13.5px;background:var(--brand);color:#fff;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s}
+.btn:hover{background:var(--brand2)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(13,148,136,.25)}
+.btn.t{background:var(--acc)}.btn.t:hover{background:var(--acc2)}
+.btn.g{background:#fff;color:var(--ink2);border-color:#d4dae2}.btn.g:hover{background:#f6f8fa;border-color:#b9c2cd}
+.btn.r{background:#fff;color:var(--bad);border-color:#f3c4c4}.btn.r:hover{background:#fef2f2}
+.btn.s{height:30px;padding:0 10px;font-size:12.5px;border-radius:7px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 /* login */
-#login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,var(--navy),var(--navy2));padding:20px}
-#login form{background:#fff;padding:32px;border-radius:22px;width:min(380px,100%);box-shadow:0 30px 80px rgba(0,0,0,.3)}
-#login h1{font-size:22px}#login p{color:var(--mut);margin:4px 0 20px}
-#login input{width:100%;font-size:22px;letter-spacing:6px;text-align:center;padding:14px}
-#login .btn{width:100%;margin-top:14px;padding:14px;font-size:15px}
+#login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#fff}
+#login .lb{background:linear-gradient(155deg,var(--brand) 0%,#123a5c 100%);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+#login .lb .mk{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px}
+#login .lb h2{font-size:34px;line-height:1.15;font-weight:700;max-width:16ch}
+#login .lb ul{list-style:none;display:grid;gap:12px;margin-top:28px;color:#cbd5e1}
+#login .lb li{display:flex;gap:10px;align-items:center}#login .lb li svg{color:#5eead4}
+#login .lb small{color:#94a3b8}
+#login .lf{display:grid;place-items:center;padding:32px}
+#login form{width:min(380px,100%)}
+#login h1{font-size:24px;font-weight:700}#login form>p{color:var(--mut);margin:6px 0 24px}
+#login label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+#login input{width:100%;height:44px}
+#login .btn{width:100%;height:44px;margin-top:20px;font-size:14.5px}
 /* layout */
-#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-aside{background:var(--navy);color:#fff;padding:20px 14px;position:sticky;top:0;height:100vh}
-.logo{font-weight:800;font-size:18px;padding:0 8px 18px}.logo small{display:block;font-size:11px;opacity:.6;letter-spacing:1px;font-weight:600}
-aside button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#cbd5e1;padding:11px 12px;border-radius:10px;font-weight:600;font-size:14px;text-align:left}
-aside button.on{background:rgba(20,184,166,.18);color:#fff}
-aside button .n{margin-left:auto;background:var(--warn);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px}
-.scope{margin:18px 8px 0;font-size:12px;opacity:.7}
-main{padding:22px 26px;min-width:0}
-.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.head h2{font-size:22px}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
-.stat{background:#fff;border-radius:16px;padding:14px 16px;border:1px solid var(--line)}
-.stat b{display:block;font-size:28px;font-weight:800;margin-top:2px}.stat span{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+#app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{background:var(--brand);color:#cbd5e1;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px}
+.logo{display:flex;align-items:center;gap:10px;padding:2px 8px 20px;color:#fff;font-weight:700;font-size:15px;line-height:1.2}
+.logo small{display:block;font-size:11.5px;font-weight:500;color:#94a3b8}
+.mk-i{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#fff;flex:none}
+.grp{font-size:11px;font-weight:600;color:#7c8ba1;padding:14px 10px 6px}
+aside nav{display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1}
+aside button.nv{position:relative;display:flex;gap:10px;align-items:center;width:100%;height:38px;background:none;border:0;color:#cbd5e1;padding:0 10px;border-radius:8px;font-weight:500;font-size:13.5px;text-align:left}
+aside button.nv:hover{background:rgba(255,255,255,.06);color:#fff}
+aside button.nv.on{background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+aside button.nv.on::before{content:'';position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#2dd4bf}
+aside .n{margin-left:auto;background:#f97316;color:#fff;border-radius:99px;padding:0 7px;font-size:11px;font-weight:700;line-height:18px}
+.usr{display:flex;align-items:center;gap:10px;border-top:1px solid rgba(255,255,255,.08);padding:14px 6px 0;margin-top:10px}
+.av{width:34px;height:34px;border-radius:50%;background:#1f4a6e;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.usr div{flex:1;line-height:1.3}.usr b{display:block;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.usr small{font-size:11.5px;color:#94a3b8}
+.usr button{background:none;border:0;color:#94a3b8;width:32px;height:32px;border-radius:8px;display:grid;place-items:center}.usr button:hover{background:rgba(255,255,255,.08);color:#fff}
+main{min-width:0;padding:0 28px 32px}
+.top{position:sticky;top:0;z-index:5;background:rgba(244,246,249,.92);backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 0 14px;margin-bottom:4px}
+.top h2{font-size:20px;font-weight:700;line-height:1.25}.top p{color:var(--mut);font-size:13px}
+.top .tr{display:flex;gap:8px;align-items:center}
+/* toolbar */
+.toolbar,.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolbar{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:16px}
+.toolbar .grow{flex:1 1 0}
+.toolbar .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.toolbar .lbl{font-size:12.5px;color:var(--mut);font-weight:600}
+/* statistik */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border-radius:12px;padding:14px 16px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;min-height:84px}
+.stat span{color:var(--mut);font-size:12.5px;font-weight:600}
+.stat b{display:block;font-size:24px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--ink)}
 .stat.w b{color:var(--warn)}.stat.ok b{color:var(--ok)}.stat.bad b{color:var(--bad)}
-.card{background:#fff;border-radius:16px;border:1px solid var(--line);overflow:hidden}
-.tabs{display:flex;gap:4px;padding:10px 10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
-.tabs button{background:none;border:0;padding:10px 14px;font-weight:700;color:var(--mut);border-bottom:2.5px solid transparent}
-.tabs button.on{color:var(--navy);border-color:var(--teal)}
-.tabs .sp{margin-left:auto;padding-bottom:8px}
-.tw{overflow:auto;max-height:68vh}
-table{width:100%;border-collapse:collapse}
-th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
-td{padding:9px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top}
-tr:hover td{background:#fafcff}
-td small{color:var(--mut)}
+/* kartu & tab */
+.card{background:var(--panel);border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;min-height:48px}
+.tabs>button{background:none;border:0;height:48px;padding:0 12px;font-weight:600;font-size:13.5px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs>button:hover{color:var(--ink)}
+.tabs>button.on{color:var(--ink);border-color:var(--acc)}
+.tabs .sp{margin-left:auto;display:flex;gap:6px;align-items:center;padding:6px 0}
+.tabs .sp input{height:34px;width:230px}
+.tw{overflow:auto;max-height:calc(100vh - 300px);min-height:120px}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:12px;font-weight:600;color:#475569;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:middle;color:var(--ink2)}
+td b{color:var(--ink);font-weight:600}
+tbody tr:hover td{background:#f8fafc}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{min-width:170px}
+.dd{position:relative}.dd summary{list-style:none}.dd summary::-webkit-details-marker{display:none}
+.dd .menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.14);padding:6px;min-width:210px;z-index:8;display:flex;flex-direction:column}
+.dd .menu button{background:none;border:0;text-align:left;padding:9px 12px;border-radius:7px;font-size:13.5px;font-weight:500;color:var(--ink2)}.dd .menu button:hover{background:#f1f5f9;color:var(--ink)}
+td small{color:var(--mut);font-size:12px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.bd{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
-.b-w{background:#ffedd5;color:#9a3412}.b-o{background:#dcfce7;color:#166534}.b-m{background:#f1f5f9;color:#475569}.b-r{background:#fee2e2;color:#991b1b}.b-b{background:#dbeafe;color:#1e40af}
-.empty{padding:30px;text-align:center;color:var(--mut)}
-.note{color:var(--mut);font-size:12px;padding:10px 12px}
+.bd{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1.6}
+.b-w{background:#fff4e5;color:#b45309}.b-o{background:#e7f6ec;color:#15803d}.b-m{background:#f1f5f9;color:#475569}.b-r{background:#fdecec;color:#b91c1c}.b-b{background:#e8f0fe;color:#1d4ed8}
+.empty{padding:56px 20px;text-align:center;color:var(--mut)}
+.empty::before{content:'';display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:12px;background:#f1f5f9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.8'%3E%3Cpath d='M4 6h16M4 12h16M4 18h10'/%3E%3C/svg%3E") no-repeat center}
+.note{color:var(--mut);font-size:12.5px;padding:10px 14px;border-top:1px solid var(--line2);background:#fcfdfe}
 /* modal */
-.mb{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:20;padding:16px}
-.md{background:#fff;border-radius:18px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px}
-.md h3{font-size:18px;margin-bottom:12px}
-.md label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:10px 0 5px}
+.mb{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:20;padding:16px;animation:fd .15s}
+@keyframes fd{from{opacity:0}}
+.md{background:#fff;border-radius:14px;width:min(600px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.25);overflow:hidden}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.mh h3{font-size:16px;font-weight:700}
+.mh .x{background:none;border:0;width:32px;height:32px;border-radius:8px;color:var(--mut);display:grid;place-items:center}.mh .x:hover{background:#f1f5f9;color:var(--ink)}
+.mbd{padding:16px 20px 20px;overflow:auto}
+.md label{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin:12px 0 6px}
 .md input,.md select,.md textarea{width:100%}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mf{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.grid td{padding:4px}.grid input,.grid select{width:100%;padding:7px 8px;min-width:70px}
-.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;z-index:30;max-width:420px}
-.toast.e{background:var(--bad)}
-#prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--teal);z-index:40;opacity:0;transition:opacity .2s}
+.md input[type=checkbox]{width:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line);background:#f8fafc}
+.grid td{padding:6px 8px}.grid input,.grid select{width:100%;height:34px;min-width:80px}
+.toast{position:fixed;right:20px;bottom:20px;background:#fff;color:var(--ink);padding:12px 16px 12px 14px;border-radius:10px;z-index:30;max-width:420px;box-shadow:0 12px 32px rgba(15,23,42,.18);border:1px solid var(--line);border-left:4px solid var(--acc);font-weight:500;animation:fd .2s}
+.toast.e{border-left-color:var(--bad)}
+#prog{position:fixed;top:0;left:0;height:2px;width:0;background:var(--acc);z-index:40;opacity:0;transition:opacity .2s}
 #prog.on{opacity:1;animation:pg 1.4s ease-in-out infinite}@keyframes pg{0%{width:0;left:0}50%{width:60%;left:20%}100%{width:0;left:100%}}
 .hide{display:none!important}
-.loading{opacity:.5;pointer-events:none}
-@media(max-width:820px){#app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;overflow:auto;padding:8px;gap:4px}.logo,.scope{display:none}aside button{width:auto;white-space:nowrap}main{padding:14px}}
+.loading{opacity:.55;pointer-events:none;transition:opacity .15s}
+@media(max-width:900px){
+  #login{grid-template-columns:1fr}#login .lb{display:none}
+  #app{grid-template-columns:1fr}
+  aside{position:sticky;height:auto;flex-direction:row;align-items:center;padding:8px;gap:8px;z-index:6}
+  .logo{padding:0 4px}.logo div{display:none}
+  aside nav{flex-direction:row;overflow-x:auto}.grp{display:none}
+  aside button.nv{width:auto;white-space:nowrap}aside button.nv.on::before{display:none}
+  .usr{border:0;margin:0;padding:0}.usr div{display:none}
+  main{padding:0 14px 20px}.top{position:static}
+  .tabs .sp{margin-left:0;width:100%}.tabs .sp input{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <div id="prog"></div>
 <div id="login">
-  <form id="fLogin">
-    <h1>Back Office Absensi</h1>
-    <p>PT Sumi Win Mukti · PT Garuda Aluminium Nusantara</p>
-    <input id="lnama" placeholder="Nama Anda (tercatat saat menyetujui)" autocomplete="name" style="letter-spacing:0;font-size:16px;margin-bottom:10px">
-    <input type="password" id="pin" placeholder="PIN" inputmode="numeric" autocomplete="current-password">
+  <div class="lb">
+    <div class="mk"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Absensi &amp; Payroll</div>
+    <div><h2>Kehadiran, izin, lembur, dan gaji dalam satu sistem.</h2>
+      <ul><li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Absen QR dinamis dengan selfie &amp; GPS</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Persetujuan izin, cuti, dinas &amp; lembur</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Payroll bulanan, harian &amp; borongan</li></ul></div>
+    <small>PT Sumi Win Mukti · PT Garuda Aluminium Nusantara</small>
+  </div>
+  <div class="lf"><form id="fLogin">
+    <h1>Masuk ke Back Office</h1>
+    <p>Gunakan nama Anda dan PIN akses.</p>
+    <label for="lnama">Nama</label>
+    <input id="lnama" placeholder="Nama lengkap (tercatat saat menyetujui)" autocomplete="name">
+    <label for="pin">PIN</label>
+    <input type="password" id="pin" placeholder="••••••" inputmode="numeric" autocomplete="current-password">
     <button class="btn t" id="bLogin">Masuk</button>
-    <p id="lErr" style="color:var(--bad);margin:12px 0 0"></p>
-  </form>
+    <p id="lErr" style="color:var(--bad);margin:12px 0 0;font-size:13px"></p>
+  </form></div>
 </div>
 
 <div id="app" class="hide">
   <aside>
-    <div class="logo">Absensi<small>BACK OFFICE</small></div>
-    <button data-s="harian" class="on">📊 Harian</button>
-    <button data-s="izin">📝 Izin / Cuti <span class="n hide" id="nIzin"></span></button>
-    <button data-s="lembur">⏰ Lembur</button>
-    <button data-s="rekap">📈 Rekap Bulanan</button>
-    <button data-s="karyawan">👥 Karyawan</button>
-    <button data-s="payroll" id="navPay" class="hide">💰 Payroll</button>
-    <button data-s="atur">⚙️ Pengaturan</button>
-    <button id="logout">↩ Keluar</button>
-    <div class="scope" id="scopeTxt"></div>
+    <div class="logo"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div>Absensi &amp; Payroll<small>SWM · GAN</small></div></div>
+    <nav>
+      <div class="grp">Operasional</div>
+      <button class="nv on" data-s="harian"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Absensi harian</button>
+      <button class="nv" data-s="izin"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Izin, cuti &amp; dinas<span class="n hide" id="nIzin"></span></button>
+      <button class="nv" data-s="lembur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lembur</button>
+      <button class="nv" data-s="rekap"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/></svg>Rekap bulanan</button>
+      <div class="grp">Data</div>
+      <button class="nv" data-s="karyawan"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .8 3.2 2.6 3.5 5.2"/></svg>Karyawan</button>
+      <div class="grp" id="grpPay">Keuangan</div>
+      <button class="nv hide" data-s="payroll" id="navPay"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v.01M18 15.5v.01"/></svg>Payroll</button>
+      <div class="grp">Sistem</div>
+      <button class="nv" data-s="atur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Pengaturan</button>
+    </nav>
+    <div class="usr"><span class="av" id="uAv">?</span><div><b id="uNm">—</b><small id="scopeTxt"></small></div>
+      <button id="logout" title="Keluar"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div>
   </aside>
   <main>
-    <div class="head"><h2 id="title">Harian</h2>
-      <div class="bar"><select id="pt" class="hide"><option value="ALL">Semua PT</option><option>SWM</option><option>GAN</option></select></div></div>
+    <div class="top"><div><h2 id="title">Absensi harian</h2><p id="subtitle"></p></div>
+      <div class="tr"><select id="pt" class="hide"><option value="ALL">Semua PT</option><option>SWM</option><option>GAN</option></select></div></div>
 
     <!-- HARIAN -->
     <section id="s-harian">
-      <div class="bar" style="margin-bottom:14px"><input type="date" id="hTgl"><button class="btn g" id="hLoad">Muat ulang</button><button class="btn t" id="hAdd">+ Input manual</button></div>
+      <div class="toolbar"><span class="lbl">Tanggal</span><input type="date" id="hTgl"><button class="btn g" id="hLoad">Muat ulang</button><span class="grow"></span><button class="btn t" id="hAdd">+ Input manual</button></div>
       <div class="stats" id="hStats"></div>
       <div class="card">
         <div class="tabs" id="hTabs"><button data-v="hadir" class="on">Hadir</button><button data-v="belum">Belum hadir</button><button data-v="izin">Izin hari ini</button>
@@ -118,54 +200,59 @@ td small{color:var(--mut)}
 
     <!-- IZIN -->
     <section id="s-izin" class="hide">
-      <div class="bar" style="margin-bottom:14px"><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><select id="iJn"><option value="">Semua jenis</option><option>IZIN</option><option>SAKIT</option><option>CUTI</option><option>KELUAR</option><option>DINAS</option></select><button class="btn g" id="iLoad">Muat ulang</button></div>
+      <div class="toolbar"><span class="lbl">Status</span><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><span class="lbl">Jenis</span><select id="iJn"><option value="">Semua jenis</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option><option value="CUTI">Cuti</option><option value="KELUAR">Izin keluar</option><option value="DINAS">Dinas luar</option></select><span class="grow"></span><button class="btn g" id="iLoad">Muat ulang</button></div>
       <div class="card"><div class="tw" id="iTable"></div></div>
     </section>
 
     <!-- LEMBUR -->
     <section id="s-lembur" class="hide">
-      <div class="bar" style="margin-bottom:14px"><input type="month" id="lBln"><select id="lSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select>
-        <button class="btn g" id="lLoad">Tampilkan</button><button class="btn t" id="lOk">✓ Setujui terpilih</button><button class="btn r" id="lNo">✕ Tolak terpilih</button></div>
+      <div class="toolbar"><span class="lbl">Bulan</span><input type="month" id="lBln"><span class="lbl">Status</span><select id="lSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select>
+        <button class="btn g" id="lLoad">Tampilkan</button><span class="grow"></span><button class="btn r" id="lNo">Tolak terpilih</button><button class="btn t" id="lOk">Setujui terpilih</button></div>
       <div class="card"><div class="tw" id="lTable"></div></div>
     </section>
 
     <!-- REKAP -->
     <section id="s-rekap" class="hide">
-      <div class="bar" style="margin-bottom:14px"><input type="month" id="rBln"><button class="btn" id="rLoad">Tampilkan</button><button class="btn t" id="rXls">⬇ Excel Rekap</button><button class="btn g" id="rDet">⬇ Excel Detail Absen</button><input id="rQ" placeholder="Cari…"></div>
+      <div class="toolbar"><span class="lbl">Bulan</span><input type="month" id="rBln"><button class="btn" id="rLoad">Tampilkan</button><input id="rQ" placeholder="Cari nama / ID / dept…" style="width:220px"><span class="grow"></span><button class="btn g" id="rDet">Excel detail absen</button><button class="btn t" id="rXls">Excel rekap</button></div>
       <div class="card"><div class="tw" id="rTable"><div class="empty">Pilih bulan lalu klik Tampilkan.</div></div>
         <div class="note">Hari kerja dihitung dari setting HARI_KERJA dikurangi hari libur, sampai hari ini. Lembur yang dihitung hanya yang sudah disetujui. Untuk karyawan grup SHIFT, kolom "Tanpa ket." perlu dibaca bersama jadwal rotasi shift.</div></div>
     </section>
 
     <!-- KARYAWAN -->
     <section id="s-karyawan" class="hide">
-      <div class="bar" style="margin-bottom:14px"><input id="kQ" placeholder="Cari nama / ID / dept…" style="min-width:240px"><select id="kSt"><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option><option value="">Semua</option></select>
-        <button class="btn t" id="kAdd">+ Tambah</button><button class="btn g" id="kImp">⬆ Import dari Excel</button><button class="btn g" id="kXls">⬇ Excel</button><button class="btn g" id="kPoster">📲 Poster aplikasi</button></div>
+      <div class="toolbar"><input id="kQ" placeholder="Cari nama / ID / dept…" style="width:260px"><select id="kSt"><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option><option value="">Semua status</option></select>
+        <span class="grow"></span>
+        <details class="dd"><summary class="btn g">Lainnya <svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="menu"><button id="kImp">Import dari Excel</button><button id="kXls">Export ke Excel</button><button id="kPoster">Cetak poster aplikasi karyawan</button></div></details>
+        <button class="btn t" id="kAdd">+ Tambah karyawan</button></div>
       <div class="card"><div class="tw" id="kTable"></div><div class="note" id="kNote"></div></div>
     </section>
 
     <!-- PAYROLL -->
     <section id="s-payroll" class="hide">
-      <div class="card" style="margin-bottom:14px">
-        <div class="tabs" id="pTabs"><button data-v="proses" class="on">Proses Gaji</button><button data-v="gaji">Data Gaji</button><button data-v="borongan">Input Borongan</button><button data-v="adj">Tambahan / Potongan</button></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="tabs" id="pTabs"><button data-v="proses" class="on">Proses gaji</button><button data-v="gaji">Data gaji</button><button data-v="borongan">Input borongan</button><button data-v="adj">Tambahan &amp; potongan</button></div>
       </div>
       <div id="pv-proses">
-        <div class="bar" style="margin-bottom:14px"><input type="month" id="pBln"><button class="btn" id="pLoad">Tampilkan</button><button class="btn t" id="pRun">⚙ Hitung gaji</button>
-          <button class="btn g" id="pFin"></button><button class="btn g" id="pSlipAll">🖨 Cetak semua slip</button><button class="btn g" id="pXls">⬇ Excel payroll</button><button class="btn g" id="pBank">⬇ Daftar transfer</button><input id="pQ" placeholder="Cari…"></div>
+        <div class="toolbar"><span class="lbl">Periode</span><input type="month" id="pBln"><button class="btn g" id="pLoad">Tampilkan</button><button class="btn t" id="pRun">Hitung gaji</button><button class="btn g" id="pFin"></button>
+          <span class="sep"></span><input id="pQ" placeholder="Cari karyawan…" style="width:190px"><span class="grow"></span>
+          <details class="dd"><summary class="btn g">Ekspor &amp; cetak <svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="menu"><button id="pSlipAll">Cetak semua slip gaji</button><button id="pXls">Excel payroll lengkap</button><button id="pBank">Excel daftar transfer bank</button></div></details></div>
         <div class="stats" id="pStats"></div>
         <div class="card"><div class="tw" id="pTable"><div class="empty">Pilih bulan lalu klik Tampilkan atau Hitung gaji.</div></div><div class="note" id="pNote"></div></div>
       </div>
       <div id="pv-gaji" class="hide">
-        <div class="bar" style="margin-bottom:14px"><input id="gQ" placeholder="Cari nama / ID…" style="min-width:220px"><select id="gJn"><option value="">Semua jenis</option><option>BULANAN</option><option>HARIAN</option><option>BORONGAN</option><option value="-">Belum diisi</option></select>
-          <button class="btn g" id="gImp">⬆ Import dari Excel</button></div>
+        <div class="toolbar"><input id="gQ" placeholder="Cari nama / ID…" style="width:240px"><select id="gJn"><option value="">Semua jenis upah</option><option value="BULANAN">Bulanan</option><option value="HARIAN">Harian</option><option value="BORONGAN">Borongan</option><option value="-">Belum diisi</option></select>
+          <span class="grow"></span><button class="btn g" id="gImp">Import Excel</button></div>
         <div class="card"><div class="tw" id="gTable"></div><div class="note">Karyawan tanpa data gaji tidak ikut dihitung payroll. BPJS/Lembur: Y atau N. Dasar BPJS kosong = otomatis (gaji pokok + tunjangan tetap, minimal UMK).</div></div>
       </div>
       <div id="pv-borongan" class="hide">
-        <div class="bar" style="margin-bottom:14px"><input type="date" id="bTgl"><select id="bSh"></select><button class="btn g" id="bLoad">Muat</button><button class="btn t" id="bSave">Simpan kg</button></div>
-        <div class="card" style="margin-bottom:14px"><div class="tw" id="bTable"></div><div class="note">Kg dibagi rata ke anggota yang dicentang. Anggota yang tidak absen di tanggal & shift itu otomatis tidak dicentang (bisa dicentang manual).</div></div>
-        <div class="card"><div class="tabs"><b style="padding:10px">Rekap borongan bulan <span id="bBln"></span></b></div><div class="tw" id="bRekap"></div></div>
+        <div class="toolbar"><span class="lbl">Tanggal</span><input type="date" id="bTgl"><span class="lbl">Shift</span><select id="bSh"></select><button class="btn g" id="bLoad">Muat</button><span class="grow"></span><button class="btn t" id="bSave">Simpan kg</button></div>
+        <div class="card" style="margin-bottom:16px"><div class="tw" id="bTable"></div><div class="note">Kg dibagi rata ke anggota yang dicentang. Anggota yang tidak absen di tanggal & shift itu otomatis tidak dicentang (bisa dicentang manual).</div></div>
+        <div class="card"><div class="tabs"><b style="font-weight:600">Rekap borongan bulan <span id="bBln"></span></b></div><div class="tw" id="bRekap"></div></div>
       </div>
       <div id="pv-adj" class="hide">
-        <div class="bar" style="margin-bottom:14px"><input type="month" id="jBln"><button class="btn g" id="jLoad">Tampilkan</button><button class="btn t" id="jAdd">+ Tambah</button></div>
+        <div class="toolbar"><span class="lbl">Bulan</span><input type="month" id="jBln"><button class="btn g" id="jLoad">Tampilkan</button><span class="grow"></span><button class="btn t" id="jAdd">+ Tambah data</button></div>
         <div class="card"><div class="tw" id="jTable"></div><div class="note">Tambahan: bonus, insentif, rapel (pilih kena pajak atau tidak). Potongan: kasbon, pinjaman koperasi, denda. Setelah menambah, klik Hitung gaji lagi.</div></div>
       </div>
     </section>
@@ -173,8 +260,8 @@ td small{color:var(--mut)}
     <!-- PENGATURAN -->
     <section id="s-atur" class="hide">
       <div class="card">
-        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos & QR</button><button data-v="Libur">Hari Libur</button><button data-v="Tungku" id="tabTungku">Tungku Borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan Telat</button><button data-v="Setting" id="tabSetting">Setting & PIN</button>
-          <span class="sp"><button class="btn g s" id="aAdd">+ Baris</button> <button class="btn t s" id="aSave">Simpan</button></span></div>
+        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
+          <span class="sp"><button class="btn g s" id="aAdd">+ Tambah baris</button><button class="btn t s" id="aSave">Simpan perubahan</button></span></div>
         <div class="tw" id="aTable"></div>
         <div class="note" id="aNote"></div>
       </div>
@@ -217,12 +304,13 @@ async function A(action, data){
 async function busy(el, fn){ el && el.classList.add('loading'); try { return await fn(); } catch(e) { toast(e.message, true); } finally { el && el.classList.remove('loading'); } }
 function modal(title, html, onSave, saveTxt){
   const m = document.createElement('div'); m.className = 'mb';
-  m.innerHTML = `<div class="md"><h3>${esc(title)}</h3>${html}<div class="mf"><button class="btn g" data-x>Batal</button>${onSave ? `<button class="btn t" data-ok>${saveTxt || 'Simpan'}</button>` : ''}</div></div>`;
+  m.innerHTML = `<div class="md"><div class="mh"><h3>${esc(title)}</h3><button class="x" data-x title="Tutup"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="mbd">${html}</div><div class="mf"><button class="btn g" data-x>${onSave ? 'Batal' : 'Tutup'}</button>${onSave ? `<button class="btn t" data-ok>${saveTxt || 'Simpan'}</button>` : ''}</div></div>`;
   document.body.appendChild(m);
   const close = () => m.remove();
-  m.querySelector('[data-x]').onclick = close;
+  m.querySelectorAll('[data-x]').forEach(x => x.onclick = close);
+  const esc1 = e => { if (e.key === 'Escape' && document.body.contains(m)) { close(); removeEventListener('keydown', esc1); } }; addEventListener('keydown', esc1);
   m.onclick = e => { if (e.target === m) close(); };
-  if (onSave) m.querySelector('[data-ok]').onclick = async e => { e.target.disabled = true; try { await onSave(m); close(); } catch(err) { toast(err.message, true); e.target.disabled = false; } };
+  if (onSave) m.querySelector('[data-ok]').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await onSave(m); close(); } catch(err) { toast(err.message, true); b.disabled = false; } };
   return m;
 }
 function table(cols, rows, empty){
@@ -255,7 +343,10 @@ function boot(){
   $('tabSetting').classList.toggle('hide', !ALLX());
   $('aAdd').classList.toggle('hide', !ALLX()); $('aSave').classList.toggle('hide', !ALLX());
   $('lnama').value = S.nama || '';
-  $('scopeTxt').textContent = (S.nama ? S.nama + ' · ' : '') + '' + (S.scope === 'PAY' ? 'Login: Payroll (semua PT)' : ALLX() ? 'Login: HRD Pusat (semua PT)' : 'Login: Admin ' + S.scope);
+  $('uNm').textContent = S.nama || 'Pengguna';
+  $('uAv').textContent = (S.nama || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  $('scopeTxt').textContent = S.scope === 'PAY' ? 'Payroll · semua PT' : ALLX() ? 'HRD pusat · semua PT' : 'Admin ' + S.scope;
+  $('grpPay').classList.toggle('hide', S.scope !== 'PAY');
   $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX()); $('tabTelat').classList.toggle('hide', !ALLX());
   $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
   const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
@@ -267,7 +358,10 @@ function go(s){
   sec = s;
   document.querySelectorAll('aside button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   document.querySelectorAll('main section').forEach(x => x.classList.toggle('hide', x.id !== 's-' + s));
-  $('title').textContent = {payroll:'Payroll', harian:'Absensi Harian', izin:'Izin / Sakit / Cuti', lembur:'Persetujuan Lembur', rekap:'Rekap Bulanan', karyawan:'Data Karyawan', atur:'Pengaturan'}[s];
+  const JT = {harian: ['Absensi harian', 'Kehadiran, keterlambatan, dan selfie per tanggal'], izin: ['Izin, cuti & dinas', 'Persetujuan izin, sakit, cuti, izin keluar, dan dinas luar'],
+    lembur: ['Lembur', 'Persetujuan jam lembur dari data absensi'], rekap: ['Rekap bulanan', 'Ringkasan kehadiran per karyawan untuk satu bulan'],
+    karyawan: ['Karyawan', 'Data induk karyawan SWM & GAN'], payroll: ['Payroll', 'Perhitungan gaji, BPJS, PPh 21, borongan, dan slip gaji'], atur: ['Pengaturan', 'Shift, pos QR, hari libur, potongan, dan parameter sistem']}[s];
+  $('title').textContent = JT[0]; $('subtitle').textContent = JT[1]; document.title = JT[0] + ' — Back Office Absensi';
   ({payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
 }
 $('pt').onchange = () => { cache = {}; go(sec); };
@@ -587,7 +681,7 @@ function drawProses(){
     ['BPJS perusahaan', IDR(sum('Kes_Prsh') + sum('JHT_Prsh') + sum('JP_Prsh') + sum('JKK') + sum('JKM')), ''], ['BPJS karyawan', IDR(sum('Kes_Kary') + sum('JHT_Kary') + sum('JP_Kary')), ''],
     ['PPh 21 disetor', IDR(sum('PPh21')), 'w']].map(x => `<div class="stat ${x[2]}"><span>${x[0]}</span><b style="font-size:20px">${x[1]}</b></div>`).join('') : '';
   $('pTable').innerHTML = table(PCOLS.map(([h, f], i) => ({h, f, c: i >= 3 && i < 11 ? 'num' : ''})), rows, 'Belum ada data payroll bulan ini. Klik Hitung gaji.');
-  $('pFin').textContent = P.final ? '🔓 Buka kunci' : '🔒 Kunci (final)';
+  $('pFin').textContent = P.final ? 'Buka kunci' : 'Kunci (final)';
   $('pRun').disabled = P.final;
   $('pNote').innerHTML = `Status: <b>${P.final ? 'FINAL (terkunci)' : 'DRAFT'}</b> · Metode PPh 21: <b>${esc(P.metode)}</b> · ` +
     'Lembur dihitung dari lembur yang sudah DISETUJUI. Tunjangan dianggap tetap per bulan. Desember: PPh karyawan bulanan dihitung ulang setahun (Pasal 17).';
@@ -854,6 +948,7 @@ function cetakQR(kode, nama){
 }
 
 try { $('lnama').value = localStorage.getItem('bo_nama') || ''; } catch (e) {}
+document.addEventListener('click', e => { document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.menu button')) d.open = false; }); });
 if (S) boot();
 </script>
 </body>
