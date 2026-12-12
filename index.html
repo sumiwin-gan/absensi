@@ -124,6 +124,23 @@ td small{color:var(--mut);font-size:12px}
 .toast.e{border-left-color:var(--bad)}
 #prog{position:fixed;top:0;left:0;height:2px;width:0;background:var(--acc);z-index:40;opacity:0;transition:opacity .2s}
 #prog.on{opacity:1;animation:pg 1.4s ease-in-out infinite}@keyframes pg{0%{width:0;left:0}50%{width:60%;left:20%}100%{width:0;left:100%}}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:16px}
+.fs{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+.fs h4{font-size:14px;font-weight:700;margin-bottom:2px}.fs>p{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line2)}
+.fr:first-of-type{border-top:0}
+.fr>span{font-size:13.5px;color:var(--ink2)}.fr>span small{display:block;color:var(--mut);font-size:12px}
+.ux{position:relative}.ux input,.ux select{width:100%;text-align:right;padding-right:58px}.ux select{text-align:left;padding-right:30px}
+.ux i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);font-size:12.5px;pointer-events:none}
+.ux.rp input{padding-left:34px;padding-right:12px}.ux.rp i{left:12px;right:auto}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2)}.chk label{display:inline-flex;gap:6px;align-items:center;margin:0;font-weight:500}
+.sw{position:relative;width:40px;height:22px;flex:none;justify-self:end}.sw input{opacity:0;width:0;height:0}
+.sw b{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:.15s;cursor:pointer}.sw b::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+b{background:var(--acc)}.sw input:checked+b::after{left:21px}
+.opt{display:grid;gap:8px}.opt label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;cursor:pointer;font-weight:500}
+.opt label:has(input:checked){border-color:var(--acc);background:var(--acc-bg)}.opt input{margin-top:3px;accent-color:var(--acc)}.opt b{display:block;font-size:13.5px}.opt small{color:var(--mut);font-size:12.5px}
+.sim table td,.sim table th{padding:7px 10px}.sim td:first-child{min-width:0}
+.fbar{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:#f8fafc;position:sticky;bottom:0}
 .hide{display:none!important}
 .loading{opacity:.55;pointer-events:none;transition:opacity .15s}
 @media(max-width:900px){
@@ -260,7 +277,7 @@ td small{color:var(--mut);font-size:12px}
     <!-- PENGATURAN -->
     <section id="s-atur" class="hide">
       <div class="card">
-        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
+        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="ATURAN" id="tabAturan">Payroll &amp; BPJS</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
           <span class="sp"><button class="btn g s" id="aAdd">+ Tambah baris</button><button class="btn t s" id="aSave">Simpan perubahan</button></span></div>
         <div class="tw" id="aTable"></div>
         <div class="note" id="aNote"></div>
@@ -346,7 +363,7 @@ function boot(){
   $('uNm').textContent = S.nama || 'Pengguna';
   $('uAv').textContent = (S.nama || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   $('scopeTxt').textContent = S.scope === 'PAY' ? 'Payroll · semua PT' : ALLX() ? 'HRD pusat · semua PT' : 'Admin ' + S.scope;
-  $('grpPay').classList.toggle('hide', S.scope !== 'PAY');
+  $('grpPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabAturan').classList.toggle('hide', S.scope !== 'PAY');
   $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX()); $('tabTelat').classList.toggle('hide', !ALLX());
   $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
   const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
@@ -786,7 +803,7 @@ $('pBank').onclick = () => { if (!P || !P.rows.length) return toast('Belum ada d
 /* data gaji */
 const GF = [['Jenis_Upah','Jenis upah',['BULANAN','HARIAN','BORONGAN']],['Gaji_Pokok','Gaji pokok / bulan'],['Upah_Harian','Upah harian'],['Tunj_Jabatan','Tunj. jabatan'],['Tunj_Hadir','Tunj. hadir'],
   ['Tunj_Transport','Tunj. transport'],['Tunj_Lain','Tunj. lain'],['PTKP','Status PTKP',['TK/0','TK/1','TK/2','TK/3','K/0','K/1','K/2','K/3']],['BPJS_Kes','BPJS Kesehatan',['Y','N']],['BPJS_TK','BPJS Ketenagakerjaan',['Y','N']],
-  ['Dasar_BPJS','Dasar BPJS (opsional)'],['Dapat_Lembur','Dapat lembur',['Y','N']],['Bank','Bank'],['No_Rek','No. rekening'],['Atas_Nama','Atas nama rekening']];
+  ['Dasar_BPJS','Dasar BPJS (opsional)'],['Dapat_Lembur','Dapat lembur',['Y','N']],['Tarif_Lembur','Tarif lembur khusus per jam (opsional)'],['Bank','Bank'],['No_Rek','No. rekening'],['Atas_Nama','Atas nama rekening']];
 async function loadGaji(){ await busy($('s-payroll'), async () => { G = await A('gajiGet'); drawGaji(); }); }
 function drawGaji(){
   const q = $('gQ').value.toLowerCase(), jn = $('gJn').value;
@@ -795,25 +812,25 @@ function drawGaji(){
     {h:'Jenis', f:r => r.Jenis_Upah ? `<span class="bd ${{BULANAN:'b-b',HARIAN:'b-m',BORONGAN:'b-w'}[r.Jenis_Upah]}">${esc(r.Jenis_Upah)}</span>` : '<span class="bd b-r">belum diisi</span>'},
     {h:'Pokok / harian', c:'num', f:r => r.Jenis_Upah === 'HARIAN' ? IDR(r.Upah_Harian) + '<small>/hari</small>' : r.Jenis_Upah === 'BORONGAN' ? '<small>per kg</small>' : IDR(r.Gaji_Pokok)},
     {h:'Tunjangan / bln', c:'num', f:r => IDR(+r.Tunj_Jabatan + +r.Tunj_Hadir + +r.Tunj_Transport + +r.Tunj_Lain)},
-    {h:'PTKP', f:r => esc(r.PTKP)}, {h:'BPJS', f:r => r.Jenis_Upah ? `${r.BPJS_Kes === 'N' ? '—' : 'Kes'} ${r.BPJS_TK === 'N' ? '' : 'TK'}` : ''},
+    {h:'PTKP', f:r => esc(r.PTKP)}, {h:'Lembur', f:r => r.Dapat_Lembur === 'N' ? '<span class="bd b-m">Tidak</span>' : +r.Tarif_Lembur ? `<span class="bd b-b">${IDR(r.Tarif_Lembur)}/jam</span>` : '<small>Aturan umum</small>'}, {h:'BPJS', f:r => r.Jenis_Upah ? `${r.BPJS_Kes === 'N' ? '—' : 'Kes'} ${r.BPJS_TK === 'N' ? '' : 'TK'}` : ''},
     {h:'Rekening', f:r => `<small>${esc(r.Bank)} ${esc(r.No_Rek)}</small>`}, {h:'', f:r => `<button class="btn g s" data-g="${esc(r.ID)}">Edit</button>`}], rows.slice(0, 600));
 }
 $('gQ').oninput = drawGaji; $('gJn').onchange = drawGaji;
 $('gTable').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const r = G.find(x => x.ID === b.dataset.g);
-  const f = ([k, l, opt]) => `<div><label>${l}</label>${opt ? `<select id="g_${k}">${opt.map(o => `<option ${o === (r[k] || (k === 'PTKP' ? 'TK/0' : opt[0])) ? 'selected' : ''}>${o}</option>`).join('')}</select>` : `<input id="g_${k}" value="${esc(r[k])}" ${/Gaji|Upah|Tunj|Dasar/.test(k) ? 'inputmode="numeric"' : ''}>`}</div>`;
+  const f = ([k, l, opt]) => `<div><label>${l}</label>${opt ? `<select id="g_${k}">${opt.map(o => `<option ${o === (r[k] || (k === 'PTKP' ? 'TK/0' : opt[0])) ? 'selected' : ''}>${o}</option>`).join('')}</select>` : `<input id="g_${k}" value="${esc(r[k])}" ${/Gaji|Upah|Tunj|Dasar|Tarif/.test(k) ? 'inputmode="numeric"' : ''}>`}</div>`;
   modal('Data gaji — ' + r.Nama + ' (' + r.ID + ')', `<div class="g2">${GF.map(f).join('')}</div>`, async m => {
     const d = {ID: r.ID}; GF.forEach(([k]) => d[k] = m.querySelector('#g_' + k).value);
     await A('gajiSimpan', {data: d}); toast('Data gaji tersimpan.'); loadGaji();
   });
 };
 $('gImp').onclick = () => {
-  modal('Import data gaji dari Excel', `<p class="note" style="padding:0">Susun kolom berurutan (tanpa judul): <b>ID | Jenis upah | Gaji pokok | Upah harian | Tunj. jabatan | Tunj. hadir | Tunj. transport | Tunj. lain | PTKP | BPJS Kes (Y/N) | BPJS TK (Y/N) | Dasar BPJS | Dapat lembur (Y/N) | Bank | No rek | Atas nama</b>. Copy dari Excel lalu paste.</p><textarea id="gi" rows="12"></textarea><p class="note" id="giInfo" style="padding:6px 0 0"></p>`, async m => {
+  modal('Import data gaji dari Excel', `<p class="note" style="padding:0">Susun kolom berurutan (tanpa judul): <b>ID | Jenis upah | Gaji pokok | Upah harian | Tunj. jabatan | Tunj. hadir | Tunj. transport | Tunj. lain | PTKP | BPJS Kes (Y/N) | BPJS TK (Y/N) | Dasar BPJS | Dapat lembur (Y/N) | Bank | No rek | Atas nama | Tarif lembur/jam (boleh kosong)</b>. Copy dari Excel lalu paste.</p><textarea id="gi" rows="12"></textarea><p class="note" id="giInfo" style="padding:6px 0 0"></p>`, async m => {
     const rows = parseGaji(m.querySelector('#gi').value); if (!rows.length) throw new Error('Belum ada data.');
     const r = await A('gajiImport', {rows}); toast(r.simpan + ' data gaji tersimpan (' + r.baru + ' baru).'); loadGaji();
   }, 'Import');
   const t = document.querySelector('#gi'); t.oninput = () => { const r = parseGaji(t.value); document.querySelector('#giInfo').textContent = r.length ? r.length + ' baris terbaca.' : ''; };
 };
-function parseGaji(txt){ const K = ['ID','Jenis_Upah','Gaji_Pokok','Upah_Harian','Tunj_Jabatan','Tunj_Hadir','Tunj_Transport','Tunj_Lain','PTKP','BPJS_Kes','BPJS_TK','Dasar_BPJS','Dapat_Lembur','Bank','No_Rek','Atas_Nama'];
+function parseGaji(txt){ const K = ['ID','Jenis_Upah','Gaji_Pokok','Upah_Harian','Tunj_Jabatan','Tunj_Hadir','Tunj_Transport','Tunj_Lain','PTKP','BPJS_Kes','BPJS_TK','Dasar_BPJS','Dapat_Lembur','Bank','No_Rek','Atas_Nama','Tarif_Lembur'];
   return txt.split(/\r?\n/).map(l => l.split('\t')).filter(c => c[0] && /^[A-Z]+-\d+$/i.test(c[0].trim())).map(c => { const o = {}; K.forEach((k, i) => o[k] = (c[i] || '').trim()); o.ID = o.ID.toUpperCase(); return o; }); }
 
 /* borongan */
@@ -865,6 +882,85 @@ $('jAdd').onclick = async () => {
       toast('Tersimpan.'); loadAdj(); });
 };
 
+/* ---------- ATURAN PAYROLL & BPJS ---------- */
+const JKK_OPS = [['0.24', 'Sangat rendah (0,24%)'], ['0.54', 'Rendah (0,54%)'], ['0.89', 'Sedang (0,89%)'], ['1.27', 'Tinggi (1,27%)'], ['1.74', 'Sangat tinggi (1,74%)']];
+const STD_BPJS = {BPJS_KES_PERUSAHAAN: 4, BPJS_KES_KARYAWAN: 1, BPJS_KES_BATAS: 12000000, JHT_PERUSAHAAN: 3.7, JHT_KARYAWAN: 2, JP_PERUSAHAAN: 2, JP_KARYAWAN: 1, JP_BATAS: 10547400, JKM_PERSEN: 0.3};
+const TUNJ = [['JABATAN', 'Jabatan'], ['HADIR', 'Hadir'], ['TRANSPORT', 'Transport'], ['LAIN', 'Lain-lain']];
+async function loadAturan(){
+  await busy($('s-atur'), async () => { drawAturan(await A('aturanGet')); });
+}
+function drawAturan(v){
+  const num = (k, l, unit, sub) => `<div class="fr"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><div class="ux ${unit === 'Rp' ? 'rp' : ''}"><input data-k="${k}" inputmode="decimal" value="${esc(unit === 'Rp' ? IDR(v[k]) : String(v[k]).replace('.', ','))}"><i>${unit}</i></div></div>`;
+  const sw = (k, l, sub) => `<div class="fr"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><label class="sw"><input type="checkbox" data-k="${k}" ${+v[k] ? 'checked' : ''}><b></b></label></div>`;
+  const chk = (k, l, sub) => `<div class="fr" style="grid-template-columns:1fr"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><div class="chk" data-k="${k}">${TUNJ.map(([c, n]) => `<label><input type="checkbox" value="${c}" ${String(v[k]).toUpperCase().includes(c) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>`;
+  $('aTable').innerHTML = `<div class="frm">
+    <div class="fs"><h4>BPJS Kesehatan</h4><p>Perpres 64/2020 · iuran pekerja penerima upah</p>
+      ${num('BPJS_KES_PERUSAHAAN', 'Ditanggung perusahaan', '%')}${num('BPJS_KES_KARYAWAN', 'Dipotong dari karyawan', '%')}${num('BPJS_KES_BATAS', 'Batas upah maksimal', 'Rp')}</div>
+    <div class="fs"><h4>BPJS Ketenagakerjaan</h4><p>JHT, Jaminan Pensiun, JKK, JKM</p>
+      ${num('JHT_PERUSAHAAN', 'JHT perusahaan', '%')}${num('JHT_KARYAWAN', 'JHT karyawan', '%')}${num('JP_PERUSAHAAN', 'Jaminan Pensiun perusahaan', '%')}${num('JP_KARYAWAN', 'Jaminan Pensiun karyawan', '%')}
+      ${num('JP_BATAS', 'Batas upah Jaminan Pensiun', 'Rp', 'Diumumkan BPJS TK tiap tahun')}
+      <div class="fr"><span>JKK (kelompok risiko)<small>Sesuai sertifikat kepesertaan</small></span><div class="ux"><select data-k="JKK_PERSEN">${JKK_OPS.map(([x, n]) => `<option value="${x}" ${+x === +v.JKK_PERSEN ? 'selected' : ''}>${n}</option>`).join('')}${JKK_OPS.some(o => +o[0] === +v.JKK_PERSEN) ? '' : `<option selected value="${esc(v.JKK_PERSEN)}">${esc(v.JKK_PERSEN)}%</option>`}</select></div></div>
+      ${num('JKM_PERSEN', 'JKM perusahaan', '%')}</div>
+    <div class="fs"><h4>Dasar upah BPJS</h4><p>Upah yang dikalikan persentase iuran (jika kolom Dasar BPJS karyawan kosong)</p>
+      ${chk('BPJS_DASAR_TUNJANGAN', 'Gaji pokok ditambah tunjangan:', 'Centang tunjangan tetap yang ikut dasar BPJS')}
+      ${sw('BPJS_DASAR_MIN_UMK', 'Dasar minimal UMK', 'Jika upah di bawah UMK, dipakai UMK')}${num('UMK', 'UMK yang berlaku', 'Rp', 'UMK Karawang 2026: 5.886.853')}</div>
+    <div class="fs"><h4>PPh 21</h4><p>Tarif TER PP 58/2023; Desember dihitung ulang setahun (Pasal 17)</p>
+      <div class="opt">${[['GROSS', 'Dipotong dari gaji (gross)', 'PPh 21 mengurangi gaji bersih karyawan'], ['NET', 'Ditanggung perusahaan (net)', 'Gaji karyawan tidak dipotong pajak'], ['GROSSUP', 'Gross-up (tunjangan pajak)', 'Perusahaan memberi tunjangan sebesar PPh 21']]
+        .map(([x, b, d]) => `<label><input type="radio" name="pph" data-k="PPH21_METODE" value="${x}" ${v.PPH21_METODE === x ? 'checked' : ''}><span><b>${b}</b><small>${d}</small></span></label>`).join('')}</div></div>
+    <div class="fs"><h4>Lembur</h4><p>Karyawan dengan tarif lembur khusus di Data Gaji selalu memakai tarifnya sendiri</p>
+      <div class="opt" style="margin-bottom:6px">${[['DEPNAKER', 'Rumus Depnaker', 'Upah sebulan ÷ pembagi × pengali jam'], ['TARIF', 'Tarif tetap per jam', 'Semua karyawan dibayar nominal yang sama per jam']]
+        .map(([x, b, dsc]) => `<label><input type="radio" name="lm" data-k="LEMBUR_METODE" value="${x}" ${String(v.LEMBUR_METODE || 'DEPNAKER').toUpperCase() === x ? 'checked' : ''}><span><b>${b}</b><small>${dsc}</small></span></label>`).join('')}</div>
+      <div id="lmDep">${num('LEMBUR_PEMBAGI', 'Pembagi upah sejam', 'jam', 'Kepmenaker: 173')}${chk('LEMBUR_TERMASUK_TUNJANGAN', 'Dasar lembur = gaji pokok ditambah:')}
+      ${num('HARIAN_HARI_SEBULAN', 'Karyawan harian: hari kerja sebulan', 'hari', 'Upah harian × angka ini = upah sebulan')}</div>
+      <div id="lmTar">${num('LEMBUR_TARIF_JAM', 'Tarif lembur per jam', 'Rp')}${sw('LEMBUR_TARIF_PAKAI_KALI', 'Tarif juga dikali pengali jam', 'Mati = tarif × jumlah jam saja')}</div>
+      <div id="lmKali">${num('LEMBUR_KALI_1', 'Pengali jam ke-1 (hari kerja)', '×')}${num('LEMBUR_KALI_2', 'Pengali jam ke-2 dst (hari kerja)', '×')}
+      ${num('LEMBUR_LIBUR_KALI_1', 'Hari libur: 7 jam pertama', '×')}${num('LEMBUR_LIBUR_KALI_2', 'Hari libur: jam ke-8', '×')}${num('LEMBUR_LIBUR_KALI_3', 'Hari libur: jam ke-9 dst', '×')}</div>
+      ${num('MIN_LEMBUR_MENIT', 'Minimal lembur dihitung', 'menit')}${num('BLOK_LEMBUR_MENIT', 'Pembulatan ke bawah per', 'menit')}</div>
+    <div class="fs"><h4>Keterlambatan &amp; ketidakhadiran</h4><p>Nominal per tingkat telat diatur di tab Potongan telat</p>
+      ${num('TOLERANSI_TELAT_MENIT', 'Toleransi terlambat', 'menit')}${sw('POTONG_TELAT', 'Potong gaji karena terlambat')}
+      ${num('TELAT_LEBIH_PER_5_MENIT', 'Telat melebihi tabel, tambahan per 5 menit', 'Rp')}
+      ${sw('POTONG_ALPHA', 'Potong gaji bulanan per hari alpha', 'Hanya karyawan non-shift')}${num('POTONG_ALPHA_PEMBAGI', 'Potongan per hari = gaji pokok ÷', 'hari')}</div>
+    <div class="fs sim"><h4>Simulasi iuran BPJS</h4><p>Pakai angka di formulir ini (belum perlu disimpan)</p>
+      <div class="fr"><span>Gaji pokok</span><div class="ux rp"><input id="simP" inputmode="numeric" value="6.000.000"><i>Rp</i></div></div>
+      <div class="fr"><span>Total tunjangan tetap</span><div class="ux rp"><input id="simT" inputmode="numeric" value="2.000.000"><i>Rp</i></div></div>
+      <div id="simOut" style="margin-top:10px"></div></div>
+  </div>
+  <div class="fbar"><button class="btn g" id="atStd">Isi tarif BPJS standar pemerintah</button><span class="grow" style="flex:1"></span><button class="btn t" id="atSave">Simpan aturan</button></div>`;
+  $('aNote').textContent = 'Perubahan berlaku untuk perhitungan gaji berikutnya (klik Hitung gaji lagi di menu Payroll). Payroll bulan yang sudah dikunci (final) tidak berubah.';
+  const f = $('aTable');
+  f.addEventListener('input', simulasi); f.addEventListener('change', simulasi);
+  f.querySelectorAll('.ux.rp input').forEach(i => i.addEventListener('blur', () => { const n = angka(i.value); i.value = n ? IDR(n) : i.value; }));
+  $('atStd').onclick = () => { Object.entries(STD_BPJS).forEach(([k, x]) => { const i = f.querySelector(`[data-k="${k}"]`); if (i) i.value = i.closest('.rp') ? IDR(x) : String(x).replace('.', ','); }); simulasi(); toast('Tarif BPJS standar diisi. Klik Simpan aturan untuk menyimpan.'); };
+  $('atSave').onclick = () => busy($('s-atur'), async () => { const n = await A('aturanSimpan', {data: bacaAturan()}); toast(n + ' aturan tersimpan.'); });
+  simulasi();
+}
+const angka = x => Number(String(x).replace(/\./g, '').replace(',', '.').replace(/[^\d.\-]/g, '')) || 0;
+function bacaAturan(){
+  const f = $('aTable'), d = {};
+  f.querySelectorAll('input[data-k]:not([type=checkbox]):not([type=radio]), select[data-k]').forEach(i => {
+    d[i.dataset.k] = i.closest('.rp') ? String(Number(String(i.value).replace(/[^\d]/g, '')) || 0) : String(parseFloat(String(i.value).replace(',', '.')) || 0);
+  });
+  f.querySelectorAll('input[type=checkbox][data-k]').forEach(i => d[i.dataset.k] = i.checked ? '1' : '0');
+  f.querySelectorAll('.chk[data-k]').forEach(c => d[c.dataset.k] = [...c.querySelectorAll('input:checked')].map(i => i.value).join(','));
+  const r = f.querySelector('input[name=pph]:checked'); if (r) d.PPH21_METODE = r.value;
+  const lm = f.querySelector('input[name=lm]:checked'); if (lm) d.LEMBUR_METODE = lm.value;
+  return d;
+}
+function simulasi(){
+  const d0 = bacaAturan(), tar = d0.LEMBUR_METODE === 'TARIF';
+  $('lmDep').classList.toggle('hide', tar); $('lmTar').classList.toggle('hide', !tar); $('lmKali').classList.toggle('hide', tar && d0.LEMBUR_TARIF_PAKAI_KALI !== '1');
+  const d = d0, P = angka($('simP').value), Tj = angka($('simT').value);
+  let dasar = P + (d.BPJS_DASAR_TUNJANGAN ? Tj : 0);
+  if (+d.BPJS_DASAR_MIN_UMK) dasar = Math.max(dasar, +d.UMK);
+  const pc = k => (+d[k] || 0) / 100, dK = Math.min(dasar, +d.BPJS_KES_BATAS || Infinity), dJ = Math.min(dasar, +d.JP_BATAS || Infinity);
+  const R = [['BPJS Kesehatan', dK * pc('BPJS_KES_PERUSAHAAN'), dK * pc('BPJS_KES_KARYAWAN')], ['JHT', dasar * pc('JHT_PERUSAHAAN'), dasar * pc('JHT_KARYAWAN')],
+    ['Jaminan Pensiun', dJ * pc('JP_PERUSAHAAN'), dJ * pc('JP_KARYAWAN')], ['JKK + JKM', dasar * (pc('JKK_PERSEN') + pc('JKM_PERSEN')), 0]];
+  const t = R.reduce((a, r) => [a[0] + r[1], a[1] + r[2]], [0, 0]);
+  $('simOut').innerHTML = `<p style="font-size:12.5px;color:var(--mut);margin-bottom:6px">Dasar upah BPJS: <b style="color:var(--ink)">Rp ${IDR(dasar)}</b>${d.BPJS_DASAR_TUNJANGAN ? '' : ' (tanpa tunjangan)'}</p>
+    <table><thead><tr><th>Iuran</th><th class="num">Perusahaan</th><th class="num">Potong gaji</th></tr></thead><tbody>${R.map(r => `<tr><td>${r[0]}</td><td class="num">${IDR(r[1])}</td><td class="num">${r[2] ? IDR(r[2]) : '–'}</td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td class="num"><b>${IDR(t[0])}</b></td><td class="num"><b>${IDR(t[1])}</b></td></tr></tbody></table>`;
+}
+
 /* ---------- PENGATURAN ---------- */
 let T = {nama: 'Shift', head: [], rows: []};
 const ATUR = {
@@ -879,6 +975,9 @@ const ATUR = {
 };
 $('aTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; [...$('aTabs').querySelectorAll('button[data-v]')].forEach(x => x.classList.toggle('on', x === b)); T.nama = b.dataset.v; loadAtur(); };
 async function loadAtur(){
+  const atr = T.nama === 'ATURAN';
+  $('aAdd').classList.toggle('hide', atr || !ALLX()); $('aSave').classList.toggle('hide', atr || !ALLX());
+  if (atr) return loadAturan();
   await busy($('s-atur'), async () => { const r = await A('tabelGet', {nama: T.nama}); T.head = r.head; T.rows = r.rows; drawAtur(); });
 }
 function readGrid(){ return [...$('aTable').querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('[data-c]')].map(i => i.value)); }
