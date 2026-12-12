@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2238">
 <title>Absensi Karyawan</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Absensi">
+<script>
+// Nama aplikasi mengikuti PT: Absensi SWM / Absensi GAN
+(function(){
+  var q = new URLSearchParams(location.search), pt = '';
+  try { pt = (JSON.parse(localStorage.getItem('abs_emp')) || {}).pt || ''; } catch (e) {}
+  if (!pt) pt = (q.get('pt') || '').toUpperCase();
+  if (!pt) { var ps = (q.get('pos') || '').toUpperCase(); pt = ps.indexOf('GAN') >= 0 ? 'GAN' : ps.indexOf('SWM') >= 0 ? 'SWM' : ''; }
+  pt = pt === 'GAN' ? 'GAN' : 'SWM'; window.APP_PT = pt; var k = pt.toLowerCase();
+  document.write('<link rel="manifest" id="mf" href="manifest-' + k + '.webmanifest"><link rel="apple-touch-icon" id="ati" href="icon-' + k + '-192.png"><link rel="icon" id="fav" href="icon-' + k + '-192.png"><meta name="apple-mobile-web-app-title" id="amt" content="Absensi ' + pt + '">');
+  document.title = 'Absensi ' + pt;
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
@@ -90,7 +99,7 @@ nav button.on{color:var(--navy)}
 <body>
 <header>
   <div class="top">
-    <div class="brand">Absensi<small>SWM · GAN</small></div>
+    <div class="brand" id="brand">Absensi<small>SWM · GAN</small></div>
     <div class="chip" id="posChip">Belum scan QR</div>
   </div>
   <div class="clock" id="clock">--:--:--</div>
@@ -123,7 +132,7 @@ nav button.on{color:var(--navy)}
  <button class="btn ghost" id="keIzin" style="margin-top:12px">📝 Ajukan izin / cuti / sakit / dinas</button>
       <p class="muted" style="margin-top:8px;font-size:13px">Pengajuan tidak perlu scan QR. QR hanya untuk absen masuk & pulang.</p>
       <div id="boxPasang" class="hide" style="margin-top:14px;padding:14px;border-radius:16px;background:#ecfeff;border:1px solid #a5f3fc">
-        <b>📲 Pasang aplikasi Absensi di HP ini</b>
+        <b id="pasangJudul">📲 Pasang aplikasi Absensi di HP ini</b>
         <p class="muted" style="font-size:13px;margin:4px 0 10px" id="pasangTxt">Muncul ikon di layar HP, buka kapan saja untuk absen, izin & cuti — tanpa mencari link lagi.</p>
         <button class="btn" id="btnPasang" style="padding:12px">Pasang aplikasi</button></div>
       <div id="boxDinas" class="hide" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px;text-align:center">
@@ -256,7 +265,7 @@ $('list').addEventListener('click', e => {
   $('cAv').textContent = initials(r[1]); $('cNama').textContent = r[1]; $('cInfo').textContent = r[0] + ' · ' + r[2] + (r[3] ? ' · ' + r[3] : '');
   show(['vConfirm']);
 });
-$('cYa').onclick = () => { me = afterPick; ls.set('abs_emp', me); $('q').value=''; render(); };
+$('cYa').onclick = () => { me = afterPick; ls.set('abs_emp', me); $('q').value=''; setPT(me.pt); render(); };
 $('cTidak').onclick = () => show(['vPick']);
 $('ganti').onclick = () => { if (confirm('Ganti nama di HP ini?')) { me = null; localStorage.removeItem('abs_emp'); render(); } };
 
@@ -504,6 +513,17 @@ $('btnScan').onclick = async () => {
 };
 $('pX').onclick = stopPindai;
 
+// --- nama aplikasi per PT
+function setPT(pt){
+  pt = pt === 'GAN' ? 'GAN' : 'SWM'; window.APP_PT = pt; const k = pt.toLowerCase();
+  document.title = 'Absensi ' + pt;
+  $('brand').innerHTML = 'Absensi ' + pt + '<small>' + (pt === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti') + '</small>';
+  const set = (id, a, v) => { const e = document.getElementById(id); if (e && e.getAttribute(a) !== v) e.setAttribute(a, v); };
+  set('mf', 'href', 'manifest-' + k + '.webmanifest'); set('ati', 'href', 'icon-' + k + '-192.png'); set('fav', 'href', 'icon-' + k + '-192.png'); set('amt', 'content', 'Absensi ' + pt);
+  const t = $('pasangJudul'); if (t) t.textContent = '📲 Pasang aplikasi "Absensi ' + pt + '" di HP ini';
+}
+setPT(me ? me.pt : window.APP_PT);
+
 // --- pasang aplikasi (PWA)
 let promptPasang = null;
 const sudahApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -514,7 +534,7 @@ function tampilPasang(){
   if (iOS) { $('pasangTxt').innerHTML = 'Di iPhone: tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas) di Safari, lalu pilih <b>Tambah ke Layar Utama</b>.'; $('btnPasang').classList.add('hide'); $('boxPasang').classList.remove('hide'); }
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; tampilPasang(); });
-addEventListener('appinstalled', () => { $('boxPasang').classList.add('hide'); toast('Aplikasi Absensi terpasang. Cari ikon "Absensi" di layar HP.'); });
+addEventListener('appinstalled', () => { $('boxPasang').classList.add('hide'); toast('Aplikasi "Absensi ' + window.APP_PT + '" terpasang. Cari ikonnya di layar HP.'); });
 $('btnPasang').onclick = async () => {
   if (!promptPasang) return toast('Buka menu ⋮ di Chrome lalu pilih "Instal aplikasi" / "Tambahkan ke layar utama".');
   promptPasang.prompt(); await promptPasang.userChoice.catch(() => {}); promptPasang = null; tampilPasang();
