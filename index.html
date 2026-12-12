@@ -139,7 +139,7 @@ td small{color:var(--mut)}
     <!-- KARYAWAN -->
     <section id="s-karyawan" class="hide">
       <div class="bar" style="margin-bottom:14px"><input id="kQ" placeholder="Cari nama / ID / dept…" style="min-width:240px"><select id="kSt"><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option><option value="">Semua</option></select>
-        <button class="btn t" id="kAdd">+ Tambah</button><button class="btn g" id="kImp">⬆ Import dari Excel</button><button class="btn g" id="kXls">⬇ Excel</button></div>
+        <button class="btn t" id="kAdd">+ Tambah</button><button class="btn g" id="kImp">⬆ Import dari Excel</button><button class="btn g" id="kXls">⬇ Excel</button><button class="btn g" id="kPoster">📲 Poster aplikasi</button></div>
       <div class="card"><div class="tw" id="kTable"></div><div class="note" id="kNote"></div></div>
     </section>
 
@@ -527,6 +527,27 @@ function parseImp(txt){
   return txt.split(/\r?\n/).map(l => l.split('\t')).filter(c => c[0] && c[0].trim() && !/^nama$/i.test(c[0].trim()))
     .map(c => ({Nama: c[0].trim(), PT: (c[1] || '').trim().toUpperCase(), Departemen: (c[2] || '').trim(), Jabatan: (c[3] || '').trim(), Grup: /^shift$/i.test((c[4] || '').trim()) ? 'SHIFT' : 'NON-SHIFT'}));
 }
+$('kPoster').onclick = () => {
+  const url = new URL('absen', location.href).href, box = document.createElement('div');
+  new QRCode(box, {text: url, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M});
+  setTimeout(() => {
+    const cv = box.querySelector('canvas'), src = cv ? cv.toDataURL() : box.querySelector('img').src;
+    const w = window.open('', '_blank'); if (!w) return toast('Popup diblokir browser.', true);
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Poster Aplikasi Absensi</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+      <style>@page{size:A4;margin:0}body{margin:0;font-family:'Plus Jakarta Sans',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .p{width:210mm;height:297mm;box-sizing:border-box;padding:16mm;display:flex;flex-direction:column;align-items:center;text-align:center;background:#0f2238;color:#fff}
+      h1{font-size:40px;margin:6mm 0 2mm;letter-spacing:1px}h2{font-weight:500;font-size:20px;margin:0;opacity:.85}
+      .q{background:#fff;border-radius:24px;padding:8mm;margin:10mm 0}.q img{width:115mm;height:115mm;display:block}
+      ol{text-align:left;font-size:17px;line-height:1.7;max-width:160mm;margin:0;padding-left:8mm}li b{color:#5eead4}
+      .f{margin-top:auto;font-size:13px;opacity:.7}</style></head><body><div class="p">
+      <h2>PT Sumi Win Mukti · PT Garuda Aluminium Nusantara</h2><h1>APLIKASI ABSENSI KARYAWAN</h1><h2>Absen · Izin · Cuti · Sakit · Dinas luar · Riwayat</h2>
+      <div class="q"><img src="${src}"></div>
+      <ol><li>Scan QR ini dengan <b>kamera HP</b></li><li>Pilih <b>nama Anda</b> (cukup sekali)</li><li>Tekan <b>Pasang aplikasi</b> → ikon <b>Absensi</b> muncul di layar HP</li>
+      <li>Absen: buka aplikasi → <b>Scan QR Absen</b> di tablet pos</li><li>Izin / cuti / dinas: buka aplikasi → menu <b>Izin</b></li></ol>
+      <div class="f">${esc(url)}</div></div><script>window.onload=()=>setTimeout(()=>print(),500)<\/script></body></html>`);
+    w.document.close();
+  }, 250);
+};
 $('kXls').onclick = () => { const r = cache.kar || []; xlsx('Data Karyawan.xlsx', [['Karyawan', [['ID','Nama','PT','Departemen','Jabatan','Grup','Status'], ...r.map(k => [k.ID, k.Nama, k.PT, k.Departemen, k.Jabatan, k.Grup, k.Status])]]]); };
 
 /* ---------- PAYROLL ---------- */
