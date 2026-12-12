@@ -9,15 +9,15 @@
 <script src="config.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0f2238;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-.pos{font-size:clamp(20px,3.4vw,34px);font-weight:800}
-.sub{opacity:.7;margin-top:4px;font-size:clamp(14px,2vw,18px)}
-.clock{font-size:clamp(40px,8vw,84px);font-weight:800;font-variant-numeric:tabular-nums;margin:10px 0 18px}
-#qrbox{background:#fff;padding:22px;border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-#qr img,#qr canvas{width:min(62vh,78vw)!important;height:min(62vh,78vw)!important;display:block}
-.bar{width:min(62vh,78vw);height:8px;background:rgba(255,255,255,.15);border-radius:9px;margin:18px auto 0;overflow:hidden}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0f2238;color:#fff;height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center}
+.pos{font-size:clamp(18px,3.5vh,34px);font-weight:800}
+.sub{opacity:.7;margin-top:2px;font-size:clamp(13px,2vh,18px)}
+.clock{font-size:clamp(26px,6vh,64px);font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 10px;line-height:1.1}
+#qrbox{background:#fff;padding:16px;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);line-height:0}
+#qr img,#qr canvas{display:block}
+.bar{width:var(--qs,300px);height:8px;background:rgba(255,255,255,.15);border-radius:9px;margin:12px auto 0;overflow:hidden}
 .bar i{display:block;height:100%;background:#14b8a6;width:100%;transition:width 1s linear}
-.hint{margin-top:14px;font-size:clamp(15px,2.2vw,22px);opacity:.9}
+.hint{margin-top:10px;font-size:clamp(14px,2.2vh,22px);opacity:.9}
 .err{color:#fecaca;margin-top:12px;min-height:22px}
 form{background:#fff;color:#0f172a;padding:26px;border-radius:20px;width:min(420px,100%);text-align:left}
 form h2{margin-bottom:12px}
@@ -55,7 +55,8 @@ let POS = (P.get('pos') || localStorage.getItem('qr_pos') || '').toUpperCase();
 let KEY = P.get('key') || (POS && localStorage.getItem('qr_key_' + POS)) || '';
 if (P.has('key')) history.replaceState(null, '', location.pathname + '?pos=' + encodeURIComponent(POS));
 const ABSEN_URL = new URL('absen', location.href).href;
-let qr = null, timer = null, wake = null;
+let qr = null, timer = null, wake = null, lastR = null;
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (lastR && !$('screen').classList.contains('hide')) draw(lastR); }, 300); });
 
 setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('id-ID', {hour12:false}).replace(/\./g, ':'); }, 1000);
 
@@ -80,7 +81,11 @@ async function start(){
 function draw(r){
   const url = ABSEN_URL + '?pos=' + encodeURIComponent(POS) + '&t=' + r.token;
   $('qr').innerHTML = '';
-  qr = new QRCode($('qr'), {text: url, width: 600, height: 600, correctLevel: QRCode.CorrectLevel.M});
+  const used = ['posNama','clock'].reduce((a, id) => a + $(id).offsetHeight, 0) + 150;
+  const size = Math.max(180, Math.floor(Math.min(innerHeight - used, innerWidth * 0.85)));
+  document.documentElement.style.setProperty('--qs', size + 'px');
+  qr = new QRCode($('qr'), {text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M});
+  lastR = r;
   $('err').textContent = '';
   const bar = $('bar'); bar.style.transition = 'none'; bar.style.width = (r.sisa / r.ganti * 100) + '%';
   requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = 'width ' + r.sisa + 's linear'; bar.style.width = '0%'; }));
