@@ -652,12 +652,12 @@ $('aTable').onclick = e => {
     if (!kode) return toast('Isi kode pos dan simpan dulu.', true);
     if (mode === 'STATIS') cetakQR(kode, nama);
     else modal('Layar QR — ' + nama, `<p>Buka link ini di <b>tablet pos</b> (Chrome), lalu tekan "Layar penuh". Tablet harus selalu tersambung internet & dicolok charger.</p>
-      <label>Link layar QR</label><input readonly value="${esc(new URL('qr/?pos=' + encodeURIComponent(kode) + '&key=' + encodeURIComponent(kunci), location.href).href)}" onclick="this.select()">
+      <label>Link layar QR</label><input readonly value="${esc(new URL('qr?pos=' + encodeURIComponent(kode) + '&key=' + encodeURIComponent(kunci), location.href).href)}" onclick="this.select()">
       <label>Atau isi manual di tablet</label><p>Kode pos: <b>${esc(kode)}</b> · Kunci: <b>${esc(kunci || '(simpan dulu)')}</b></p>`);
   }
 };
 function cetakQR(kode, nama){
-  const url = new URL('absen/?pos=' + encodeURIComponent(kode), location.href).href;
+  const url = new URL('absen?pos=' + encodeURIComponent(kode), location.href).href;
   const box = document.createElement('div'); new QRCode(box, {text: url, width: 700, height: 700, correctLevel: QRCode.CorrectLevel.M});
   setTimeout(() => {
     const src = (box.querySelector('canvas') || box.querySelector('img')).toDataURL ? box.querySelector('canvas').toDataURL() : box.querySelector('img').src;
