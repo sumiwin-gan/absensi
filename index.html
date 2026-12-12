@@ -528,23 +528,32 @@ function parseImp(txt){
     .map(c => ({Nama: c[0].trim(), PT: (c[1] || '').trim().toUpperCase(), Departemen: (c[2] || '').trim(), Jabatan: (c[3] || '').trim(), Grup: /^shift$/i.test((c[4] || '').trim()) ? 'SHIFT' : 'NON-SHIFT'}));
 }
 $('kPoster').onclick = () => {
-  const url = new URL('absen', location.href).href, box = document.createElement('div');
-  new QRCode(box, {text: url, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M});
+  const pts = $('pt').value === 'ALL' ? ['SWM', 'GAN'] : [$('pt').value];
+  const halaman = pts.map(pt => {
+    const url = new URL('absen?pt=' + pt, location.href).href, box = document.createElement('div');
+    new QRCode(box, {text: url, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M});
+    return {pt, url, box};
+  });
   setTimeout(() => {
-    const cv = box.querySelector('canvas'), src = cv ? cv.toDataURL() : box.querySelector('img').src;
     const w = window.open('', '_blank'); if (!w) return toast('Popup diblokir browser.', true);
+    const pg = halaman.map(({pt, url, box}) => {
+      const cv = box.querySelector('canvas'), src = cv ? cv.toDataURL() : box.querySelector('img').src;
+      const acc = pt === 'GAN' ? '#f59e0b' : '#14b8a6';
+      return `<div class="p"><h2>${pt === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti'}</h2>
+        <div class="ic" style="background:${acc}">${pt}</div><h1>ABSENSI ${pt}</h1><h2>Absen · Izin · Cuti · Sakit · Dinas luar · Riwayat</h2>
+        <div class="q"><img src="${src}"></div>
+        <ol><li>Scan QR ini dengan <b style="color:${acc}">kamera HP</b></li><li>Pilih <b style="color:${acc}">nama Anda</b> (cukup sekali)</li><li>Tekan <b style="color:${acc}">Pasang aplikasi</b> → ikon <b style="color:${acc}">Absensi ${pt}</b> muncul di layar HP</li>
+        <li>Absen: buka aplikasi → <b style="color:${acc}">Scan QR Absen</b> di tablet pos</li><li>Izin / cuti / dinas: buka aplikasi → menu <b style="color:${acc}">Izin</b></li></ol>
+        <div class="f">${esc(url)}</div></div>`;
+    }).join('');
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Poster Aplikasi Absensi</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
       <style>@page{size:A4;margin:0}body{margin:0;font-family:'Plus Jakarta Sans',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .p{width:210mm;height:297mm;box-sizing:border-box;padding:16mm;display:flex;flex-direction:column;align-items:center;text-align:center;background:#0f2238;color:#fff}
-      h1{font-size:40px;margin:6mm 0 2mm;letter-spacing:1px}h2{font-weight:500;font-size:20px;margin:0;opacity:.85}
-      .q{background:#fff;border-radius:24px;padding:8mm;margin:10mm 0}.q img{width:115mm;height:115mm;display:block}
-      ol{text-align:left;font-size:17px;line-height:1.7;max-width:160mm;margin:0;padding-left:8mm}li b{color:#5eead4}
-      .f{margin-top:auto;font-size:13px;opacity:.7}</style></head><body><div class="p">
-      <h2>PT Sumi Win Mukti · PT Garuda Aluminium Nusantara</h2><h1>APLIKASI ABSENSI KARYAWAN</h1><h2>Absen · Izin · Cuti · Sakit · Dinas luar · Riwayat</h2>
-      <div class="q"><img src="${src}"></div>
-      <ol><li>Scan QR ini dengan <b>kamera HP</b></li><li>Pilih <b>nama Anda</b> (cukup sekali)</li><li>Tekan <b>Pasang aplikasi</b> → ikon <b>Absensi</b> muncul di layar HP</li>
-      <li>Absen: buka aplikasi → <b>Scan QR Absen</b> di tablet pos</li><li>Izin / cuti / dinas: buka aplikasi → menu <b>Izin</b></li></ol>
-      <div class="f">${esc(url)}</div></div><script>window.onload=()=>setTimeout(()=>print(),500)<\/script></body></html>`);
+      .p{width:210mm;height:297mm;box-sizing:border-box;padding:14mm 16mm;display:flex;flex-direction:column;align-items:center;text-align:center;background:#0f2238;color:#fff;page-break-after:always}
+      .ic{width:26mm;height:26mm;border-radius:6mm;display:grid;place-items:center;color:#0f2238;font-weight:800;font-size:22px;margin-top:6mm}
+      h1{font-size:42px;margin:4mm 0 2mm;letter-spacing:1px}h2{font-weight:500;font-size:19px;margin:0;opacity:.85}
+      .q{background:#fff;border-radius:24px;padding:7mm;margin:8mm 0}.q img{width:105mm;height:105mm;display:block}
+      ol{text-align:left;font-size:17px;line-height:1.7;max-width:160mm;margin:0;padding-left:8mm}
+      .f{margin-top:auto;font-size:13px;opacity:.7}</style></head><body>${pg}<script>window.onload=()=>setTimeout(()=>print(),500)<\/script></body></html>`);
     w.document.close();
   }, 250);
 };
