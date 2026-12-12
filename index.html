@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Back Office Absensi — SWM · GAN</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<style>
+:root{--navy:#0f2238;--navy2:#183553;--teal:#14b8a6;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#16a34a;--warn:#ea580c;--bad:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font:500 14px 'Plus Jakarta Sans',sans-serif;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal)}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:var(--navy);color:#fff;white-space:nowrap}
+.btn.t{background:var(--teal)}.btn.g{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn.r{background:var(--bad)}.btn.s{padding:5px 9px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.5}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,var(--navy),var(--navy2));padding:20px}
+#login form{background:#fff;padding:32px;border-radius:22px;width:min(380px,100%);box-shadow:0 30px 80px rgba(0,0,0,.3)}
+#login h1{font-size:22px}#login p{color:var(--mut);margin:4px 0 20px}
+#login input{width:100%;font-size:22px;letter-spacing:6px;text-align:center;padding:14px}
+#login .btn{width:100%;margin-top:14px;padding:14px;font-size:15px}
+/* layout */
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--navy);color:#fff;padding:20px 14px;position:sticky;top:0;height:100vh}
+.logo{font-weight:800;font-size:18px;padding:0 8px 18px}.logo small{display:block;font-size:11px;opacity:.6;letter-spacing:1px;font-weight:600}
+aside button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#cbd5e1;padding:11px 12px;border-radius:10px;font-weight:600;font-size:14px;text-align:left}
+aside button.on{background:rgba(20,184,166,.18);color:#fff}
+aside button .n{margin-left:auto;background:var(--warn);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px}
+.scope{margin:18px 8px 0;font-size:12px;opacity:.7}
+main{padding:22px 26px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head h2{font-size:22px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border-radius:16px;padding:14px 16px;border:1px solid var(--line)}
+.stat b{display:block;font-size:28px;font-weight:800;margin-top:2px}.stat span{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.stat.w b{color:var(--warn)}.stat.ok b{color:var(--ok)}.stat.bad b{color:var(--bad)}
+.card{background:#fff;border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.tabs{display:flex;gap:4px;padding:10px 10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.tabs button{background:none;border:0;padding:10px 14px;font-weight:700;color:var(--mut);border-bottom:2.5px solid transparent}
+.tabs button.on{color:var(--navy);border-color:var(--teal)}
+.tabs .sp{margin-left:auto;padding-bottom:8px}
+.tw{overflow:auto;max-height:68vh}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:9px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+tr:hover td{background:#fafcff}
+td small{color:var(--mut)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.bd{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-w{background:#ffedd5;color:#9a3412}.b-o{background:#dcfce7;color:#166534}.b-m{background:#f1f5f9;color:#475569}.b-r{background:#fee2e2;color:#991b1b}.b-b{background:#dbeafe;color:#1e40af}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.note{color:var(--mut);font-size:12px;padding:10px 12px}
+/* modal */
+.mb{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:20;padding:16px}
+.md{background:#fff;border-radius:18px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px}
+.md h3{font-size:18px;margin-bottom:12px}
+.md label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:10px 0 5px}
+.md input,.md select,.md textarea{width:100%}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mf{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.grid td{padding:4px}.grid input,.grid select{width:100%;padding:7px 8px;min-width:70px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;z-index:30;max-width:420px}
+.toast.e{background:var(--bad)}
+.hide{display:none!important}
+.loading{opacity:.5;pointer-events:none}
+@media(max-width:820px){#app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;overflow:auto;padding:8px;gap:4px}.logo,.scope{display:none}aside button{width:auto;white-space:nowrap}main{padding:14px}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form id="fLogin">
+    <h1>Back Office Absensi</h1>
+    <p>PT Sumi Win Mukti · PT Garuda Aluminium Nusantara</p>
+    <input type="password" id="pin" placeholder="PIN" inputmode="numeric" autocomplete="current-password">
+    <button class="btn t" id="bLogin">Masuk</button>
+    <p id="lErr" style="color:var(--bad);margin:12px 0 0"></p>
+  </form>
+</div>
+
+<div id="app" class="hide">
+  <aside>
+    <div class="logo">Absensi<small>BACK OFFICE</small></div>
+    <button data-s="harian" class="on">📊 Harian</button>
+    <button data-s="izin">📝 Izin / Cuti <span class="n hide" id="nIzin"></span></button>
+    <button data-s="lembur">⏰ Lembur</button>
+    <button data-s="rekap">📈 Rekap Bulanan</button>
+    <button data-s="karyawan">👥 Karyawan</button>
+    <button data-s="payroll" id="navPay" class="hide">💰 Payroll</button>
+    <button data-s="atur">⚙️ Pengaturan</button>
+    <button id="logout">↩ Keluar</button>
+    <div class="scope" id="scopeTxt"></div>
+  </aside>
+  <main>
+    <div class="head"><h2 id="title">Harian</h2>
+      <div class="bar"><select id="pt" class="hide"><option value="ALL">Semua PT</option><option>SWM</option><option>GAN</option></select></div></div>
+
+    <!-- HARIAN -->
+    <section id="s-harian">
+      <div class="bar" style="margin-bottom:14px"><input type="date" id="hTgl"><button class="btn g" id="hLoad">Muat ulang</button><button class="btn t" id="hAdd">+ Input manual</button></div>
+      <div class="stats" id="hStats"></div>
+      <div class="card">
+        <div class="tabs" id="hTabs"><button data-v="hadir" class="on">Hadir</button><button data-v="belum">Belum hadir</button><button data-v="izin">Izin hari ini</button>
+          <span class="sp"><input id="hQ" placeholder="Cari nama / dept…"></span></div>
+        <div class="tw" id="hTable"></div>
+      </div>
+    </section>
+
+    <!-- IZIN -->
+    <section id="s-izin" class="hide">
+      <div class="bar" style="margin-bottom:14px"><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><select id="iJn"><option value="">Semua jenis</option><option>IZIN</option><option>SAKIT</option><option>CUTI</option><option>KELUAR</option></select><button class="btn g" id="iLoad">Muat ulang</button></div>
+      <div class="card"><div class="tw" id="iTable"></div></div>
+    </section>
+
+    <!-- LEMBUR -->
+    <section id="s-lembur" class="hide">
+      <div class="bar" style="margin-bottom:14px"><input type="month" id="lBln"><select id="lSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select>
+        <button class="btn g" id="lLoad">Tampilkan</button><button class="btn t" id="lOk">✓ Setujui terpilih</button><button class="btn r" id="lNo">✕ Tolak terpilih</button></div>
+      <div class="card"><div class="tw" id="lTable"></div></div>
+    </section>
+
+    <!-- REKAP -->
+    <section id="s-rekap" class="hide">
+      <div class="bar" style="margin-bottom:14px"><input type="month" id="rBln"><button class="btn" id="rLoad">Tampilkan</button><button class="btn t" id="rXls">⬇ Excel Rekap</button><button class="btn g" id="rDet">⬇ Excel Detail Absen</button><input id="rQ" placeholder="Cari…"></div>
+      <div class="card"><div class="tw" id="rTable"><div class="empty">Pilih bulan lalu klik Tampilkan.</div></div>
+        <div class="note">Hari kerja dihitung dari setting HARI_KERJA dikurangi hari libur, sampai hari ini. Lembur yang dihitung hanya yang sudah disetujui. Untuk karyawan grup SHIFT, kolom "Tanpa ket." perlu dibaca bersama jadwal rotasi shift.</div></div>
+    </section>
+
+    <!-- KARYAWAN -->
+    <section id="s-karyawan" class="hide">
+      <div class="bar" style="margin-bottom:14px"><input id="kQ" placeholder="Cari nama / ID / dept…" style="min-width:240px"><select id="kSt"><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option><option value="">Semua</option></select>
+        <button class="btn t" id="kAdd">+ Tambah</button><button class="btn g" id="kImp">⬆ Import dari Excel</button><button class="btn g" id="kXls">⬇ Excel</button></div>
+      <div class="card"><div class="tw" id="kTable"></div><div class="note" id="kNote"></div></div>
+    </section>
+
+    <!-- PAYROLL -->
+    <section id="s-payroll" class="hide">
+      <div class="card" style="margin-bottom:14px">
+        <div class="tabs" id="pTabs"><button data-v="proses" class="on">Proses Gaji</button><button data-v="gaji">Data Gaji</button><button data-v="borongan">Input Borongan</button><button data-v="adj">Tambahan / Potongan</button></div>
+      </div>
+      <div id="pv-proses">
+        <div class="bar" style="margin-bottom:14px"><input type="month" id="pBln"><button class="btn" id="pLoad">Tampilkan</button><button class="btn t" id="pRun">⚙ Hitung gaji</button>
+          <button class="btn g" id="pFin"></button><button class="btn g" id="pXls">⬇ Excel payroll</button><button class="btn g" id="pBank">⬇ Daftar transfer</button><input id="pQ" placeholder="Cari…"></div>
+        <div class="stats" id="pStats"></div>
+        <div class="card"><div class="tw" id="pTable"><div class="empty">Pilih bulan lalu klik Tampilkan atau Hitung gaji.</div></div><div class="note" id="pNote"></div></div>
+      </div>
+      <div id="pv-gaji" class="hide">
+        <div class="bar" style="margin-bottom:14px"><input id="gQ" placeholder="Cari nama / ID…" style="min-width:220px"><select id="gJn"><option value="">Semua jenis</option><option>BULANAN</option><option>HARIAN</option><option>BORONGAN</option><option value="-">Belum diisi</option></select>
+          <button class="btn g" id="gImp">⬆ Import dari Excel</button></div>
+        <div class="card"><div class="tw" id="gTable"></div><div class="note">Karyawan tanpa data gaji tidak ikut dihitung payroll. BPJS/Lembur: Y atau N. Dasar BPJS kosong = otomatis (gaji pokok + tunjangan tetap, minimal UMK).</div></div>
+      </div>
+      <div id="pv-borongan" class="hide">
+        <div class="bar" style="margin-bottom:14px"><input type="date" id="bTgl"><select id="bSh"></select><button class="btn g" id="bLoad">Muat</button><button class="btn t" id="bSave">Simpan kg</button></div>
+        <div class="card" style="margin-bottom:14px"><div class="tw" id="bTable"></div><div class="note">Kg dibagi rata ke anggota yang dicentang. Anggota yang tidak absen di tanggal & shift itu otomatis tidak dicentang (bisa dicentang manual).</div></div>
+        <div class="card"><div class="tabs"><b style="padding:10px">Rekap borongan bulan <span id="bBln"></span></b></div><div class="tw" id="bRekap"></div></div>
+      </div>
+      <div id="pv-adj" class="hide">
+        <div class="bar" style="margin-bottom:14px"><input type="month" id="jBln"><button class="btn g" id="jLoad">Tampilkan</button><button class="btn t" id="jAdd">+ Tambah</button></div>
+        <div class="card"><div class="tw" id="jTable"></div><div class="note">Tambahan: bonus, insentif, rapel (pilih kena pajak atau tidak). Potongan: kasbon, pinjaman koperasi, denda. Setelah menambah, klik Hitung gaji lagi.</div></div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section id="s-atur" class="hide">
+      <div class="card">
+        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos & QR</button><button data-v="Libur">Hari Libur</button><button data-v="Tungku" id="tabTungku">Tungku Borongan</button><button data-v="Setting" id="tabSetting">Setting & PIN</button>
+          <span class="sp"><button class="btn g s" id="aAdd">+ Baris</button> <button class="btn t s" id="aSave">Simpan</button></span></div>
+        <div class="tw" id="aTable"></div>
+        <div class="note" id="aNote"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const jamOf = s => s ? s.slice(11,16) : '';
+const jamTgl = (s, tgl) => !s ? '<span class="bd b-m">—</span>' : (s.slice(0,10) !== tgl ? jamOf(s) + ' <small>(' + s.slice(8,10) + '/' + s.slice(5,7) + ')</small>' : jamOf(s));
+const fJ = m => m ? (m/60).toLocaleString('id-ID', {maximumFractionDigits:2}) : '';
+const stB = s => ({MENUNGGU:'b-w',DISETUJUI:'b-o',DITOLAK:'b-r'}[s] || 'b-m');
+let S = JSON.parse(localStorage.getItem('bo_sesi') || 'null');
+const ALLX = () => S && (S.scope === 'ALL' || S.scope === 'PAY');
+const IDR = v => (Math.round(Number(v) || 0)).toLocaleString('id-ID');
+let sec = 'harian', cache = {};
+
+function toast(m, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' e' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); }
+async function A(action, data){
+  try { return await api(action, Object.assign({sesi: S && S.sesi, pt: $('pt').value}, data || {})); }
+  catch(e){ if (e.message === 'SESI_HABIS') { logout(); throw new Error('Sesi habis, silakan login ulang.'); } throw e; }
+}
+async function busy(el, fn){ el && el.classList.add('loading'); try { return await fn(); } catch(e) { toast(e.message, true); } finally { el && el.classList.remove('loading'); } }
+function modal(title, html, onSave, saveTxt){
+  const m = document.createElement('div'); m.className = 'mb';
+  m.innerHTML = `<div class="md"><h3>${esc(title)}</h3>${html}<div class="mf"><button class="btn g" data-x>Batal</button>${onSave ? `<button class="btn t" data-ok>${saveTxt || 'Simpan'}</button>` : ''}</div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.querySelector('[data-x]').onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  if (onSave) m.querySelector('[data-ok]').onclick = async e => { e.target.disabled = true; try { await onSave(m); close(); } catch(err) { toast(err.message, true); e.target.disabled = false; } };
+  return m;
+}
+function table(cols, rows, empty){
+  if (!rows.length) return `<div class="empty">${empty || 'Tidak ada data.'}</div>`;
+  return `<table><thead><tr>${cols.map(c => `<th class="${c.c||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c.c||''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function xlsx(name, sheets){
+  const wb = XLSX.utils.book_new();
+  sheets.forEach(([n, aoa]) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map((_, i) => ({wch: Math.min(40, Math.max(8, ...aoa.slice(0, 200).map(r => String(r[i] ?? '').length + 2)))})); XLSX.utils.book_append_sheet(wb, ws, n); });
+  XLSX.writeFile(wb, name);
+}
+
+/* ---------- login ---------- */
+$('fLogin').onsubmit = async e => {
+  e.preventDefault(); $('lErr').textContent = ''; $('bLogin').disabled = true;
+  try { S = await api('login', {pin: $('pin').value}); localStorage.setItem('bo_sesi', JSON.stringify(S)); $('pin').value = ''; boot(); }
+  catch(err) { $('lErr').textContent = err.message; }
+  finally { $('bLogin').disabled = false; }
+};
+function logout(){ localStorage.removeItem('bo_sesi'); S = null; $('app').classList.add('hide'); $('login').classList.remove('hide'); }
+$('logout').onclick = logout;
+
+function boot(){
+  if (!S) return logout();
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('pt').classList.toggle('hide', !ALLX());
+  if (!ALLX()) $('pt').value = S.scope;
+  $('tabSetting').classList.toggle('hide', !ALLX());
+  $('aAdd').classList.toggle('hide', !ALLX()); $('aSave').classList.toggle('hide', !ALLX());
+  $('scopeTxt').textContent = S.scope === 'PAY' ? 'Login: Payroll (semua PT)' : ALLX() ? 'Login: HRD Pusat (semua PT)' : 'Login: Admin ' + S.scope;
+  $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX());
+  $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
+  const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
+  go('harian');
+}
+document.querySelector('aside').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) go(b.dataset.s); });
+function go(s){
+  sec = s;
+  document.querySelectorAll('aside button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  document.querySelectorAll('main section').forEach(x => x.classList.toggle('hide', x.id !== 's-' + s));
+  $('title').textContent = {payroll:'Payroll', harian:'Absensi Harian', izin:'Izin / Sakit / Cuti', lembur:'Persetujuan Lembur', rekap:'Rekap Bulanan', karyawan:'Data Karyawan', atur:'Pengaturan'}[s];
+  ({payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
+}
+$('pt').onchange = () => { cache = {}; go(sec); };
+
+/* ---------- HARIAN ---------- */
+let H = null, hView = 'hadir';
+async function loadHarian(){
+  await busy($('s-harian'), async () => {
+    H = await A('dashboard', {tanggal: $('hTgl').value});
+    const r = H.ringkas;
+    $('nIzin').textContent = r.izinMenunggu; $('nIzin').classList.toggle('hide', !r.izinMenunggu);
+    const d = new Date(H.tgl + 'T00:00:00');
+    $('hStats').innerHTML = [
+      ['Karyawan aktif', r.aktif, ''], ['Hadir', r.hadir, 'ok'], ['Terlambat', r.telat, 'w'], ['Belum pulang', r.belumPulang, ''],
+      ['Izin/Sakit/Cuti', r.izin, ''], ['Izin keluar', r.keluar, ''], ['Sedang di luar', r.sedangKeluar, r.sedangKeluar ? 'w' : ''], [H.hariKerja ? 'Belum hadir*' : 'Hari libur', H.hariKerja ? r.belum : HARI[d.getDay()], H.hariKerja && r.belum ? 'bad' : ''],
+      ['Izin menunggu', r.izinMenunggu, r.izinMenunggu ? 'w' : '']
+    ].map(x => `<div class="stat ${x[2]}"><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('');
+    drawHarian();
+  });
+}
+function drawHarian(){
+  if (!H) return;
+  const q = $('hQ').value.toLowerCase();
+  const f = r => !q || [r.nama, r.kid, r.dept, r.pt].join(' ').toLowerCase().includes(q);
+  let html;
+  if (hView === 'hadir') html = table([
+    {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)}</small>`},
+    {h:'Dept', f:r => esc(r.dept)}, {h:'Shift', f:r => `${esc(r.shift)}<br><small>${jamOf(r.jm)}–${jamOf(r.jp)}</small>`},
+    {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl) + `<br><small>${esc(r.posm)}</small>`}, {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl) + (r.posp ? `<br><small>${esc(r.posp)}</small>` : '')},
+    {h:'Telat', c:'num', f:r => r.telat ? `<span class="bd b-w">${r.telat} m</span>` : ''}, {h:'Plg cepat', c:'num', f:r => r.pc ? `<span class="bd b-w">${r.pc} m</span>` : ''},
+    {h:'Lembur', c:'num', f:r => r.lembur ? `<span class="bd ${stB(r.ls)}">${fJ(r.lembur)} j</span>` : ''},
+    {h:'Catatan', f:r => r.cat ? `<small style="color:${/HP/.test(r.cat) ? 'var(--bad)' : 'inherit'}">${esc(r.cat)}</small>` : ''},
+    {h:'', f:r => `<button class="btn g s" data-edit="${esc(r.id)}">Edit</button>`}
+  ], H.hadir.filter(f), 'Belum ada yang absen.');
+  else if (hView === 'belum') html = table([
+    {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)}</small>`}, {h:'PT', f:r => esc(r.pt)}, {h:'Dept', f:r => esc(r.dept)}, {h:'Jabatan', f:r => esc(r.jabatan)},
+    {h:'', f:r => `<button class="btn g s" data-new="${esc(r.kid)}">Input manual</button>`}
+  ], H.belum.filter(f), H.hariKerja ? 'Semua karyawan non-shift sudah hadir / izin.' : 'Hari ini bukan hari kerja.') + '<div class="note">* Hanya karyawan grup NON-SHIFT. Karyawan SHIFT punya jadwal rotasi sehingga tidak dihitung "belum hadir".</div>';
+  else html = table([
+    {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)}</small>`}, {h:'Jenis', f:r => `<span class="bd b-b">${esc(r.jenis)}</span>`},
+    {h:'Tanggal / jam', f:r => r.jenis === 'KELUAR' ? keluarTxt(r.jamKeluar, r.jamKembali, r.aktualKeluar, r.aktualKembali) : `${esc(r.mulai)} s/d ${esc(r.selesai)}`}, {h:'Alasan', f:r => esc(r.alasan)}
+  ], H.izin.filter(f), 'Tidak ada yang izin hari ini.');
+  $('hTable').innerHTML = html;
+}
+$('hTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; hView = b.dataset.v; [...$('hTabs').querySelectorAll('button')].forEach(x => x.classList.toggle('on', x === b)); drawHarian(); };
+$('hQ').oninput = drawHarian; $('hLoad').onclick = loadHarian; $('hTgl').onchange = loadHarian;
+$('hTable').onclick = e => {
+  const ed = e.target.closest('[data-edit]'), nw = e.target.closest('[data-new]');
+  if (ed) formAbsen(H.hadir.find(r => r.id === ed.dataset.edit));
+  if (nw) formAbsen(null, nw.dataset.new);
+};
+$('hAdd').onclick = () => formAbsen(null);
+
+async function getKaryawan(){ if (!cache.kar) cache.kar = await A('karyawanAll'); return cache.kar; }
+async function getShift(){ if (!cache.shift) cache.shift = (await A('tabelGet', {nama:'Shift'})).rows; return cache.shift; }
+async function formAbsen(rec, kidBaru){
+  const [kar, sh] = await Promise.all([getKaryawan(), getShift()]).catch(e => { toast(e.message, true); return []; });
+  if (!kar) return;
+  const tgl = rec ? rec.tgl : $('hTgl').value;
+  const k0 = rec ? kar.find(k => k.ID === rec.kid) : (kidBaru ? kar.find(k => k.ID === kidBaru) : null);
+  const opt = sh.map(s => `<option value="${esc(s[0])}" ${rec && rec.shift === s[0] ? 'selected' : ''}>${esc(s[0])} — ${esc(s[1])} (${esc(s[4])}–${esc(s[5])}) ${s[2] !== 'ALL' ? esc(s[2]) : ''}</option>`).join('');
+  modal(rec ? 'Edit Absensi' : 'Input Absensi Manual', `
+    <label>Karyawan</label>
+    ${rec ? `<input value="${esc(rec.nama)} (${esc(rec.kid)})" disabled>` : `<input id="mK" list="dlK" placeholder="Ketik nama / ID" value="${k0 ? esc(k0.ID + ' — ' + k0.Nama) : ''}"><datalist id="dlK">${kar.filter(k => k.Status === 'AKTIF').map(k => `<option value="${esc(k.ID + ' — ' + k.Nama)}">${esc(k.PT + ' · ' + (k.Departemen || ''))}</option>`).join('')}</datalist>`}
+    <div class="g2"><div><label>Tanggal (shift)</label><input value="${esc(tgl)}" disabled></div><div><label>Shift</label><select id="mS">${opt}</select></div></div>
+    <div class="g2"><div><label>Jam masuk</label><input type="time" id="mM" value="${rec ? jamOf(rec.masuk) : ''}"></div><div><label>Jam pulang</label><input type="time" id="mP" value="${rec ? jamOf(rec.pulang) : ''}"></div></div>
+    <label>Alasan koreksi</label><input id="mC" placeholder="mis. lupa absen, HP rusak">`, async m => {
+      const kid = rec ? rec.kid : String(m.querySelector('#mK').value).split(' — ')[0].trim();
+      if (!kid) throw new Error('Pilih karyawan.');
+      await A('absensiSimpan', {id: rec ? rec.id : '', kid, tanggal: tgl, shift: m.querySelector('#mS').value, masuk: m.querySelector('#mM').value, pulang: m.querySelector('#mP').value, catatan: m.querySelector('#mC').value});
+      toast('Tersimpan.'); loadHarian();
+    });
+}
+
+function keluarTxt(jk, jb, ak, ab){
+  return `<small>Rencana ${esc(jk || '')}–${esc(jb || 'tdk kembali')}</small>` + (ak ? `<br><small>Keluar <b>${esc(ak.slice(0,5))}</b>${ab ? ' · kembali <b>' + esc(ab.slice(0,5)) + '</b>' : (jb ? ' · <span class="bd b-w">masih di luar</span>' : '')}</small>` : '');
+}
+/* ---------- IZIN ---------- */
+let I = [];
+async function loadIzin(){
+  await busy($('s-izin'), async () => {
+    I = (await A('izinList', {status: $('iSt').value})).filter(r => !$('iJn').value || r.Jenis === $('iJn').value);
+    $('iTable').innerHTML = table([
+      {h:'Diajukan', f:r => `<small>${esc(r.Diajukan.slice(0,16))}</small>`},
+      {h:'Karyawan', f:r => `<b>${esc(r.Nama)}</b><br><small>${esc(r.ID_Karyawan)} · ${esc(r.PT)}</small>`},
+      {h:'Jenis', f:r => `<span class="bd ${r.Jenis === 'KELUAR' ? 'b-w' : 'b-b'}">${esc(r.Jenis)}</span>`},
+      {h:'Tanggal', f:r => r.Jenis === 'KELUAR' ? `${esc(r.Mulai)}<br>${keluarTxt(r.Jam_Keluar, r.Jam_Kembali, r.Aktual_Keluar, r.Aktual_Kembali)}` : `${esc(r.Mulai)}<br><small>s/d ${esc(r.Selesai)}</small>`},
+      {h:'Hari kerja', c:'num', f:r => r.Jenis === 'KELUAR' ? '' : esc(r.Hari)}, {h:'Alasan', f:r => esc(r.Alasan)},
+      {h:'Status', f:r => `<span class="bd ${stB(r.Status)}">${esc(r.Status)}</span>${r.Diproses_Oleh ? `<br><small>${esc(r.Diproses_Oleh)} ${esc(r.Diproses_Pada.slice(0,16))}</small>` : ''}`},
+      {h:'', f:r => r.Status === 'MENUNGGU' ? `<button class="btn t s" data-i="${esc(r.ID)}" data-s="DISETUJUI">Setujui</button> <button class="btn r s" data-i="${esc(r.ID)}" data-s="DITOLAK">Tolak</button>`
+        : `<button class="btn g s" data-i="${esc(r.ID)}" data-s="MENUNGGU">Batalkan</button>`}
+    ], I, 'Tidak ada pengajuan.');
+  });
+}
+$('iSt').onchange = loadIzin; $('iJn').onchange = loadIzin; $('iLoad').onclick = loadIzin;
+$('iTable').onclick = async e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  await busy($('iTable'), async () => { await A('izinSet', {id: b.dataset.i, status: b.dataset.s}); toast('Status diperbarui.'); });
+  loadIzin();
+};
+
+/* ---------- LEMBUR ---------- */
+let L = [];
+async function loadLembur(){
+  await busy($('s-lembur'), async () => {
+    L = await A('lemburList', {bulan: $('lBln').value, status: $('lSt').value});
+    const tot = L.reduce((a, r) => a + r.lembur, 0);
+    $('lTable').innerHTML = table([
+      {h:'<input type="checkbox" id="lAll">', f:r => `<input type="checkbox" class="lc" value="${esc(r.id)}">`},
+      {h:'Tanggal', f:r => esc(r.tgl)}, {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)} · ${esc(r.dept)}</small>`},
+      {h:'Shift', f:r => `${esc(r.shift)} <small>${jamOf(r.jm)}–${jamOf(r.jp)}</small>`}, {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl)}, {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl)},
+      {h:'Lembur', c:'num', f:r => `<b>${fJ(r.lembur)} jam</b>`}, {h:'Status', f:r => `<span class="bd ${stB(r.ls)}">${esc(r.ls)}</span>`}
+    ], L, 'Tidak ada lembur.') + (L.length ? `<div class="note">${L.length} data · total ${fJ(tot)} jam</div>` : '');
+    const all = $('lAll'); if (all) all.onchange = () => document.querySelectorAll('.lc').forEach(c => c.checked = all.checked);
+  });
+}
+async function setLembur(status){
+  const ids = [...document.querySelectorAll('.lc:checked')].map(c => c.value);
+  if (!ids.length) return toast('Centang data lembur dulu.', true);
+  await busy($('s-lembur'), async () => { const n = await A('lemburSet', {bulan: $('lBln').value, ids, status}); toast(n + ' data lembur ' + status.toLowerCase() + '.'); });
+  loadLembur();
+}
+$('lLoad').onclick = loadLembur; $('lSt').onchange = loadLembur; $('lBln').onchange = loadLembur;
+$('lOk').onclick = () => setLembur('DISETUJUI'); $('lNo').onclick = () => setLembur('DITOLAK');
+
+/* ---------- REKAP ---------- */
+let R = null;
+const RCOLS = [['ID','id'],['Nama','nama'],['PT','pt'],['Departemen','dept'],['Jabatan','jabatan'],['Grup','grup'],['Hari kerja','hk'],['Hadir','hadir'],['Telat (x)','telatX'],['Telat (menit)','telatM'],
+  ['Plg cepat (x)','pcX'],['Tdk absen pulang','tanpaPulang'],['Izin','izin'],['Sakit','sakit'],['Cuti','cuti'],['Izin keluar (x)','keluarX'],['Izin keluar (jam)','keluarJam'],['Tanpa ket.','tanpaKet'],['Lembur disetujui (jam)','lemburJam'],['Lembur menunggu (jam)','lemburTungguJam']];
+async function loadRekap(){
+  await busy($('s-rekap'), async () => { R = await A('rekap', {bulan: $('rBln').value}); drawRekap(); });
+}
+function drawRekap(){
+  if (!R) return;
+  const q = $('rQ').value.toLowerCase();
+  const rows = R.rows.filter(r => !q || [r.nama, r.id, r.dept].join(' ').toLowerCase().includes(q));
+  $('rTable').innerHTML = `<div class="note">Periode ${esc(R.bulan)}-01 s/d ${esc(R.sampai)} · ${rows.length} karyawan</div>` + table(RCOLS.map(([h, k], i) => ({
+    h, c: i >= 6 ? 'num' : '', f: r => {
+      const v = r[k];
+      if (k === 'nama') return `<b>${esc(v)}</b>`;
+      if (k === 'tanpaKet' && v > 0) return `<span class="bd b-r">${v}</span>`;
+      if ((k === 'telatX' || k === 'tanpaPulang') && v > 0) return `<span class="bd b-w">${v}</span>`;
+      if (k.startsWith('lembur')) return v ? v.toLocaleString('id-ID', {maximumFractionDigits:2}) : '';
+      return esc(v);
+    }})), rows);
+}
+$('rLoad').onclick = loadRekap; $('rQ').oninput = drawRekap;
+$('rXls').onclick = async () => {
+  if (!R || R.bulan !== $('rBln').value) await loadRekap();
+  if (!R) return;
+  xlsx(`Rekap Absensi ${R.bulan} ${$('pt').value}.xlsx`, [['Rekap ' + R.bulan, [RCOLS.map(c => c[0]), ...R.rows.map(r => RCOLS.map(c => r[c[1]]))]]]);
+};
+$('rDet').onclick = () => busy($('s-rekap'), async () => {
+  const d = await A('absensiBulan', {bulan: $('rBln').value});
+  if (!d.length) return toast('Belum ada data absensi bulan ini.', true);
+  const H = ['Tanggal','ID','Nama','PT','Departemen','Shift','Jadwal masuk','Jadwal pulang','Masuk','Pulang','Pos masuk','Pos pulang','Telat (m)','Plg cepat (m)','Lembur (jam)','Status lembur','Catatan'];
+  d.sort((a, b) => (a.tgl + a.nama).localeCompare(b.tgl + b.nama));
+  xlsx(`Detail Absensi ${$('rBln').value} ${$('pt').value}.xlsx`, [['Detail', [H, ...d.map(r => [r.tgl, r.kid, r.nama, r.pt, r.dept, r.shift, r.jm, r.jp, r.masuk, r.pulang, r.posm, r.posp, r.telat, r.pc, r.lembur / 60, r.ls, r.cat])]]]);
+});
+
+/* ---------- KARYAWAN ---------- */
+async function loadKaryawan(force){
+  await busy($('s-karyawan'), async () => { if (force) cache.kar = null; await getKaryawan(); drawKaryawan(); });
+}
+function drawKaryawan(){
+  const q = $('kQ').value.toLowerCase(), st = $('kSt').value;
+  const rows = (cache.kar || []).filter(r => (!st || r.Status === st) && (!q || [r.ID, r.Nama, r.Departemen, r.Jabatan].join(' ').toLowerCase().includes(q)));
+  $('kTable').innerHTML = table([
+    {h:'ID', f:r => `<b>${esc(r.ID)}</b>`}, {h:'Nama', f:r => esc(r.Nama)}, {h:'PT', f:r => esc(r.PT)}, {h:'Departemen', f:r => esc(r.Departemen)}, {h:'Jabatan', f:r => esc(r.Jabatan)},
+    {h:'Grup', f:r => `<span class="bd ${r.Grup === 'SHIFT' ? 'b-b' : 'b-m'}">${esc(r.Grup)}</span>`}, {h:'Status', f:r => `<span class="bd ${r.Status === 'AKTIF' ? 'b-o' : 'b-r'}">${esc(r.Status)}</span>`},
+    {h:'HP', f:r => r.HP === 'Terdaftar' ? '📱' : '<small>—</small>'},
+    {h:'', f:r => `<button class="btn g s" data-ke="${esc(r.ID)}">Edit</button>${r.HP === 'Terdaftar' ? ` <button class="btn g s" data-kr="${esc(r.ID)}">Reset HP</button>` : ''}`}
+  ], rows.slice(0, 600), 'Belum ada data karyawan.');
+  $('kNote').textContent = `${rows.length} karyawan` + (rows.length > 600 ? ' (600 pertama ditampilkan, gunakan pencarian)' : '') + ' · Reset HP dipakai jika karyawan ganti HP, supaya tidak ditandai "HP berbeda".';
+}
+$('kQ').oninput = drawKaryawan; $('kSt').onchange = drawKaryawan;
+function formKaryawan(k){
+  k = k || {Grup:'NON-SHIFT', Status:'AKTIF', PT: !ALLX() ? S.scope : 'SWM'};
+  const sel = (id, arr, v) => `<select id="${id}">${arr.map(a => `<option ${a === v ? 'selected' : ''}>${a}</option>`).join('')}</select>`;
+  modal(k.ID ? 'Edit Karyawan — ' + k.ID : 'Tambah Karyawan', `
+    <label>Nama lengkap</label><input id="fN" value="${esc(k.Nama || '')}">
+    <div class="g2"><div><label>PT</label>${sel('fP', ALLX() ? ['SWM','GAN'] : [S.scope], k.PT)}</div><div><label>Grup jadwal</label>${sel('fG', ['NON-SHIFT','SHIFT'], k.Grup)}</div></div>
+    <div class="g2"><div><label>Departemen</label><input id="fD" value="${esc(k.Departemen || '')}"></div><div><label>Jabatan</label><input id="fJ" value="${esc(k.Jabatan || '')}"></div></div>
+    <label>Status</label>${sel('fS', ['AKTIF','NONAKTIF'], k.Status)}
+    ${k.ID ? '' : '<p class="note" style="padding:10px 0 0">ID karyawan dibuat otomatis (mis. SWM-0001).</p>'}`, async m => {
+      const v = id => m.querySelector('#' + id).value;
+      const id = await A('karyawanSimpan', {data: {ID: k.ID || '', Nama: v('fN'), PT: v('fP'), Grup: v('fG'), Departemen: v('fD'), Jabatan: v('fJ'), Status: v('fS')}});
+      toast('Tersimpan: ' + id); loadKaryawan(true);
+    });
+}
+$('kAdd').onclick = () => formKaryawan();
+$('kTable').onclick = async e => {
+  const ed = e.target.closest('[data-ke]'), rs = e.target.closest('[data-kr]');
+  if (ed) formKaryawan(cache.kar.find(k => k.ID === ed.dataset.ke));
+  if (rs && confirm('Reset HP terdaftar untuk ' + rs.dataset.kr + '? HP berikutnya yang dipakai absen akan menjadi HP terdaftar.')) {
+    await busy($('kTable'), () => A('karyawanResetDevice', {id: rs.dataset.kr})); toast('HP direset.'); loadKaryawan(true);
+  }
+};
+$('kImp').onclick = () => {
+  modal('Import Karyawan dari Excel', `
+    <p class="note" style="padding:0">Di Excel, susun kolom berurutan: <b>Nama | PT | Departemen | Jabatan | Grup</b> (Grup isi SHIFT atau NON-SHIFT). Blok semua baris (tanpa judul kolom), Copy, lalu Paste di bawah. ID dibuat otomatis. Nama+PT+Departemen yang sudah ada akan dilewati.</p>
+    <textarea id="imp" rows="12" placeholder="Budi Santoso	SWM	Produksi	Operator	SHIFT"></textarea><p class="note" id="impInfo" style="padding:6px 0 0"></p>`, async m => {
+      const rows = parseImp(m.querySelector('#imp').value);
+      if (!rows.length) throw new Error('Belum ada data.');
+      const r = await A('karyawanImport', {rows});
+      toast(`${r.masuk} karyawan ditambahkan, ${r.dilewati} dilewati (sudah ada).`); loadKaryawan(true);
+    }, 'Import');
+  const t = document.querySelector('#imp');
+  t.oninput = () => { const r = parseImp(t.value); document.querySelector('#impInfo').textContent = r.length ? `${r.length} baris terbaca. Contoh: ${r[0].Nama} · ${r[0].PT} · ${r[0].Departemen} · ${r[0].Grup}` : ''; };
+};
+function parseImp(txt){
+  return txt.split(/\r?\n/).map(l => l.split('\t')).filter(c => c[0] && c[0].trim() && !/^nama$/i.test(c[0].trim()))
+    .map(c => ({Nama: c[0].trim(), PT: (c[1] || '').trim().toUpperCase(), Departemen: (c[2] || '').trim(), Jabatan: (c[3] || '').trim(), Grup: /^shift$/i.test((c[4] || '').trim()) ? 'SHIFT' : 'NON-SHIFT'}));
+}
+$('kXls').onclick = () => { const r = cache.kar || []; xlsx('Data Karyawan.xlsx', [['Karyawan', [['ID','Nama','PT','Departemen','Jabatan','Grup','Status'], ...r.map(k => [k.ID, k.Nama, k.PT, k.Departemen, k.Jabatan, k.Grup, k.Status])]]]); };
+
+/* ---------- PAYROLL ---------- */
+let pView = 'proses', P = null, G = null;
+$('pTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; pView = b.dataset.v; [...$('pTabs').querySelectorAll('button')].forEach(x => x.classList.toggle('on', x === b));
+  ['proses','gaji','borongan','adj'].forEach(v => $('pv-' + v).classList.toggle('hide', v !== pView)); loadPay(); };
+function loadPay(){ ({proses: loadProses, gaji: loadGaji, borongan: loadBorongan, adj: loadAdj})[pView](); }
+const PCOLS = [['Karyawan', r => `<b>${esc(r.Nama)}</b><br><small>${esc(r.ID_Karyawan)} · ${esc(r.PT)} · ${esc(r.Departemen)}</small>`],
+  ['Jenis', r => `<span class="bd ${{BULANAN:'b-b',HARIAN:'b-m',BORONGAN:'b-w'}[r.Jenis_Upah]}">${esc(r.Jenis_Upah)}</span><br><small>${esc(r.PTKP)}</small>`],
+  ['Hadir', r => `${r.Hadir}/${r.Hari_Kerja}` + (r.Alpha ? `<br><span class="bd b-r">alpha ${r.Alpha}</span>` : '')],
+  ['Upah', r => IDR(+r.Gaji_Pokok + +r.Upah_Harian_Total + +r.Borongan_Rp) + (+r.Borongan_Kg ? `<br><small>${(+r.Borongan_Kg).toLocaleString('id-ID')} kg</small>` : '')],
+  ['Tunjangan', r => IDR(+r.Tunj_Jabatan + +r.Tunj_Hadir + +r.Tunj_Transport + +r.Tunj_Lain + +r.Tunj_PPh)],
+  ['Lembur', r => +r.Lembur_Rp ? IDR(r.Lembur_Rp) + `<br><small>${(+r.Lembur_Jam).toLocaleString('id-ID')} jam</small>` : ''],
+  ['Tambah/ Pot. lain', r => (+r.Tambahan ? '+' + IDR(r.Tambahan) : '') + (+r.Potongan_Lain ? '<br>−' + IDR(r.Potongan_Lain) : '') + (+r.Potong_Alpha ? '<br>−' + IDR(r.Potong_Alpha) + ' <small>alpha</small>' : '')],
+  ['Gaji kotor', r => `<b>${IDR(r.Gaji_Kotor)}</b>`],
+  ['BPJS karyawan', r => IDR(+r.Kes_Kary + +r.JHT_Kary + +r.JP_Kary)],
+  ['PPh 21', r => IDR(r.PPh21) + `<br><small>${esc(r.Tarif_PPh)}${+r.PPh_Ditanggung_Prsh ? ' · ditanggung prsh' : ''}</small>`],
+  ['Gaji bersih', r => `<b style="color:var(--ok)">${IDR(r.THP)}</b>`],
+  ['', r => `<button class="btn g s" data-slip="${esc(r.ID_Karyawan)}">Slip</button>`]];
+async function loadProses(run){
+  await busy($('s-payroll'), async () => { P = await A(run ? 'payrollProses' : 'payrollGet', {bulan: $('pBln').value}); drawProses(); if (run) toast('Payroll ' + P.bulan + ' selesai dihitung: ' + P.rows.length + ' karyawan.'); });
+}
+function drawProses(){
+  if (!P) return;
+  const q = $('pQ').value.toLowerCase(), rows = P.rows.filter(r => !q || [r.Nama, r.ID_Karyawan, r.Departemen].join(' ').toLowerCase().includes(q));
+  const sum = k => P.rows.reduce((a, r) => a + (+r[k] || 0), 0);
+  $('pStats').innerHTML = P.rows.length ? [['Karyawan', P.rows.length, ''], ['Total gaji bersih', IDR(sum('THP')), 'ok'], ['Total gaji kotor', IDR(sum('Gaji_Kotor')), ''],
+    ['BPJS perusahaan', IDR(sum('Kes_Prsh') + sum('JHT_Prsh') + sum('JP_Prsh') + sum('JKK') + sum('JKM')), ''], ['BPJS karyawan', IDR(sum('Kes_Kary') + sum('JHT_Kary') + sum('JP_Kary')), ''],
+    ['PPh 21 disetor', IDR(sum('PPh21')), 'w']].map(x => `<div class="stat ${x[2]}"><span>${x[0]}</span><b style="font-size:20px">${x[1]}</b></div>`).join('') : '';
+  $('pTable').innerHTML = table(PCOLS.map(([h, f], i) => ({h, f, c: i >= 3 && i < 11 ? 'num' : ''})), rows, 'Belum ada data payroll bulan ini. Klik Hitung gaji.');
+  $('pFin').textContent = P.final ? '🔓 Buka kunci' : '🔒 Kunci (final)';
+  $('pRun').disabled = P.final;
+  $('pNote').innerHTML = `Status: <b>${P.final ? 'FINAL (terkunci)' : 'DRAFT'}</b> · Metode PPh 21: <b>${esc(P.metode)}</b> · ` +
+    'Lembur dihitung dari lembur yang sudah DISETUJUI. Tunjangan dianggap tetap per bulan. Desember: PPh karyawan bulanan dihitung ulang setahun (Pasal 17).';
+}
+$('pLoad').onclick = () => loadProses(false); $('pBln').onchange = () => loadProses(false); $('pQ').oninput = drawProses;
+$('pRun').onclick = () => loadProses(true);
+$('pFin').onclick = () => busy($('s-payroll'), async () => { await A('payrollFinal', {bulan: $('pBln').value, final: !P.final}); await loadProses(false); });
+$('pTable').onclick = e => { const b = e.target.closest('[data-slip]'); if (b) slip(P.rows.find(r => r.ID_Karyawan === b.dataset.slip)); };
+function slip(r){
+  const row = (l, v, neg) => +v ? `<tr><td>${l}</td><td class="num">${neg ? '−' : ''}${IDR(v)}</td></tr>` : '';
+  const html = `<div id="slipBox" style="font-size:13px">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:8px"><div><b style="font-size:16px">SLIP GAJI</b><br>${r.PT === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti'}</div><div style="text-align:right">Periode<br><b>${esc(P.bulan)}</b></div></div>
+    <table style="margin-bottom:8px"><tr><td>Nama</td><td><b>${esc(r.Nama)}</b> (${esc(r.ID_Karyawan)})</td></tr><tr><td>Bagian</td><td>${esc(r.Departemen)} · ${esc(r.Jabatan)}</td></tr>
+      <tr><td>Jenis upah</td><td>${esc(r.Jenis_Upah)} · PTKP ${esc(r.PTKP)}</td></tr><tr><td>Kehadiran</td><td>${r.Hadir} dari ${r.Hari_Kerja} hari kerja${+r.Alpha ? ' · alpha ' + r.Alpha : ''}${+r.Lembur_Jam ? ' · lembur ' + r.Lembur_Jam + ' jam' : ''}</td></tr></table>
+    <div class="g2"><table><tr><th colspan="2">Pendapatan</th></tr>${row('Gaji pokok', r.Gaji_Pokok)}${row('Upah harian', r.Upah_Harian_Total)}${row('Borongan (' + (+r.Borongan_Kg).toLocaleString('id-ID') + ' kg)', r.Borongan_Rp)}
+      ${row('Tunj. jabatan', r.Tunj_Jabatan)}${row('Tunj. hadir', r.Tunj_Hadir)}${row('Tunj. transport', r.Tunj_Transport)}${row('Tunj. lain', r.Tunj_Lain)}${row('Lembur', r.Lembur_Rp)}${row('Tambahan', r.Tambahan)}${row('Tunj. PPh 21', r.Tunj_PPh)}${row('Potongan alpha', r.Potong_Alpha, 1)}
+      <tr><td><b>Gaji kotor</b></td><td class="num"><b>${IDR(r.Gaji_Kotor)}</b></td></tr></table>
+      <table><tr><th colspan="2">Potongan</th></tr>${row('BPJS Kesehatan 1%', r.Kes_Kary)}${row('BPJS JHT 2%', r.JHT_Kary)}${row('BPJS JP 1%', r.JP_Kary)}${row('PPh 21', +r.PPh_Ditanggung_Prsh ? 0 : r.PPh21)}${row('Potongan lain', r.Potongan_Lain)}
+      <tr><td><b>Total potongan</b></td><td class="num"><b>${IDR(r.Total_Potongan)}</b></td></tr></table></div>
+    <div style="background:#ecfdf5;border-radius:10px;padding:12px;margin-top:10px;display:flex;justify-content:space-between;font-size:16px"><b>GAJI BERSIH</b><b>Rp ${IDR(r.THP)}</b></div>
+    <p style="color:var(--mut);margin-top:8px">Ditransfer ke ${esc(r.Bank || '-')} ${esc(r.No_Rek || '')} a.n. ${esc(r.Atas_Nama || r.Nama)}. Ditanggung perusahaan: BPJS ${IDR(+r.Kes_Prsh + +r.JHT_Prsh + +r.JP_Prsh + +r.JKK + +r.JKM)}${+r.PPh_Ditanggung_Prsh ? ', PPh 21 ' + IDR(r.PPh_Ditanggung_Prsh) : ''}.${r.Catatan ? '<br>Catatan: ' + esc(r.Catatan) : ''}</p></div>`;
+  modal('Slip gaji — ' + r.Nama, html, async m => {
+    const w = window.open('', '_blank'); if (!w) throw new Error('Popup diblokir browser.');
+    w.document.write(`<html><head><title>Slip ${esc(r.Nama)} ${esc(P.bulan)}</title><style>body{font-family:sans-serif;padding:24px;max-width:760px;margin:auto}table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;text-align:left;border-bottom:1px solid #eee}.num{text-align:right}.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}</style></head><body>${m.querySelector('#slipBox').outerHTML}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close(); return false;
+  }, '🖨 Cetak');
+}
+$('pXls').onclick = () => { if (!P || !P.rows.length) return toast('Belum ada data.', true); const H = Object.keys(P.rows[0]); xlsx(`Payroll ${P.bulan} ${$('pt').value}.xlsx`, [['Payroll', [H, ...P.rows.map(r => H.map(k => r[k]))]]]); };
+$('pBank').onclick = () => { if (!P || !P.rows.length) return toast('Belum ada data.', true);
+  xlsx(`Transfer gaji ${P.bulan} ${$('pt').value}.xlsx`, [['Transfer', [['No','ID','Nama','Bank','No Rekening','Atas Nama','Jumlah'], ...P.rows.filter(r => +r.THP > 0).map((r, i) => [i + 1, r.ID_Karyawan, r.Nama, r.Bank, String(r.No_Rek || ''), r.Atas_Nama || r.Nama, Math.round(+r.THP)])]]]); };
+
+/* data gaji */
+const GF = [['Jenis_Upah','Jenis upah',['BULANAN','HARIAN','BORONGAN']],['Gaji_Pokok','Gaji pokok / bulan'],['Upah_Harian','Upah harian'],['Tunj_Jabatan','Tunj. jabatan'],['Tunj_Hadir','Tunj. hadir'],
+  ['Tunj_Transport','Tunj. transport'],['Tunj_Lain','Tunj. lain'],['PTKP','Status PTKP',['TK/0','TK/1','TK/2','TK/3','K/0','K/1','K/2','K/3']],['BPJS_Kes','BPJS Kesehatan',['Y','N']],['BPJS_TK','BPJS Ketenagakerjaan',['Y','N']],
+  ['Dasar_BPJS','Dasar BPJS (opsional)'],['Dapat_Lembur','Dapat lembur',['Y','N']],['Bank','Bank'],['No_Rek','No. rekening'],['Atas_Nama','Atas nama rekening']];
+async function loadGaji(){ await busy($('s-payroll'), async () => { G = await A('gajiGet'); drawGaji(); }); }
+function drawGaji(){
+  const q = $('gQ').value.toLowerCase(), jn = $('gJn').value;
+  const rows = (G || []).filter(r => (!jn || (jn === '-' ? !r.Jenis_Upah : r.Jenis_Upah === jn)) && (!q || [r.ID, r.Nama, r.Departemen].join(' ').toLowerCase().includes(q)));
+  $('gTable').innerHTML = table([{h:'Karyawan', f:r => `<b>${esc(r.Nama)}</b><br><small>${esc(r.ID)} · ${esc(r.PT)} · ${esc(r.Departemen)}</small>`},
+    {h:'Jenis', f:r => r.Jenis_Upah ? `<span class="bd ${{BULANAN:'b-b',HARIAN:'b-m',BORONGAN:'b-w'}[r.Jenis_Upah]}">${esc(r.Jenis_Upah)}</span>` : '<span class="bd b-r">belum diisi</span>'},
+    {h:'Pokok / harian', c:'num', f:r => r.Jenis_Upah === 'HARIAN' ? IDR(r.Upah_Harian) + '<small>/hari</small>' : r.Jenis_Upah === 'BORONGAN' ? '<small>per kg</small>' : IDR(r.Gaji_Pokok)},
+    {h:'Tunjangan / bln', c:'num', f:r => IDR(+r.Tunj_Jabatan + +r.Tunj_Hadir + +r.Tunj_Transport + +r.Tunj_Lain)},
+    {h:'PTKP', f:r => esc(r.PTKP)}, {h:'BPJS', f:r => r.Jenis_Upah ? `${r.BPJS_Kes === 'N' ? '—' : 'Kes'} ${r.BPJS_TK === 'N' ? '' : 'TK'}` : ''},
+    {h:'Rekening', f:r => `<small>${esc(r.Bank)} ${esc(r.No_Rek)}</small>`}, {h:'', f:r => `<button class="btn g s" data-g="${esc(r.ID)}">Edit</button>`}], rows.slice(0, 600));
+}
+$('gQ').oninput = drawGaji; $('gJn').onchange = drawGaji;
+$('gTable').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const r = G.find(x => x.ID === b.dataset.g);
+  const f = ([k, l, opt]) => `<div><label>${l}</label>${opt ? `<select id="g_${k}">${opt.map(o => `<option ${o === (r[k] || (k === 'PTKP' ? 'TK/0' : opt[0])) ? 'selected' : ''}>${o}</option>`).join('')}</select>` : `<input id="g_${k}" value="${esc(r[k])}" ${/Gaji|Upah|Tunj|Dasar/.test(k) ? 'inputmode="numeric"' : ''}>`}</div>`;
+  modal('Data gaji — ' + r.Nama + ' (' + r.ID + ')', `<div class="g2">${GF.map(f).join('')}</div>`, async m => {
+    const d = {ID: r.ID}; GF.forEach(([k]) => d[k] = m.querySelector('#g_' + k).value);
+    await A('gajiSimpan', {data: d}); toast('Data gaji tersimpan.'); loadGaji();
+  });
+};
+$('gImp').onclick = () => {
+  modal('Import data gaji dari Excel', `<p class="note" style="padding:0">Susun kolom berurutan (tanpa judul): <b>ID | Jenis upah | Gaji pokok | Upah harian | Tunj. jabatan | Tunj. hadir | Tunj. transport | Tunj. lain | PTKP | BPJS Kes (Y/N) | BPJS TK (Y/N) | Dasar BPJS | Dapat lembur (Y/N) | Bank | No rek | Atas nama</b>. Copy dari Excel lalu paste.</p><textarea id="gi" rows="12"></textarea><p class="note" id="giInfo" style="padding:6px 0 0"></p>`, async m => {
+    const rows = parseGaji(m.querySelector('#gi').value); if (!rows.length) throw new Error('Belum ada data.');
+    const r = await A('gajiImport', {rows}); toast(r.simpan + ' data gaji tersimpan (' + r.baru + ' baru).'); loadGaji();
+  }, 'Import');
+  const t = document.querySelector('#gi'); t.oninput = () => { const r = parseGaji(t.value); document.querySelector('#giInfo').textContent = r.length ? r.length + ' baris terbaca.' : ''; };
+};
+function parseGaji(txt){ const K = ['ID','Jenis_Upah','Gaji_Pokok','Upah_Harian','Tunj_Jabatan','Tunj_Hadir','Tunj_Transport','Tunj_Lain','PTKP','BPJS_Kes','BPJS_TK','Dasar_BPJS','Dapat_Lembur','Bank','No_Rek','Atas_Nama'];
+  return txt.split(/\r?\n/).map(l => l.split('\t')).filter(c => c[0] && /^[A-Z]+-\d+$/i.test(c[0].trim())).map(c => { const o = {}; K.forEach((k, i) => o[k] = (c[i] || '').trim()); o.ID = o.ID.toUpperCase(); return o; }); }
+
+/* borongan */
+let BR = null;
+async function loadBorongan(){
+  if (!$('bSh').options.length) { const sh = await getShift().catch(() => []); $('bSh').innerHTML = '<option value="">Semua shift (per hari)</option>' + sh.map(s => `<option value="${esc(s[0])}">${esc(s[0])} — ${esc(s[1])}</option>`).join(''); }
+  await busy($('s-payroll'), async () => {
+    BR = await A('boronganHari', {tanggal: $('bTgl').value, shift: $('bSh').value});
+    const nm = {}; BR.karyawan.forEach(k => nm[k.id] = k.nama);
+    $('bTable').innerHTML = BR.tungku.length ? `<table><thead><tr><th>Tungku</th><th>Tarif/kg</th><th>Kg</th><th>Anggota</th><th class="num">Nilai / orang</th></tr></thead><tbody>${BR.tungku.map((t, i) => {
+      const ang = t.anggota || t.anggotaDefault.filter(id => BR.hadir[id]);
+      const semua = [...new Set([...t.anggotaDefault, ...(t.anggota || [])])];
+      return `<tr data-i="${i}"><td><b>${esc(t.nama)}</b><br><small>${esc(t.kode)}</small></td><td>${IDR(t.tarif)}</td><td><input class="bkg" inputmode="decimal" style="width:110px" value="${t.kg}"></td>
+        <td>${semua.map(id => `<label style="display:inline-flex;gap:4px;margin:2px 10px 2px 0;align-items:center"><input type="checkbox" class="ba" value="${esc(id)}" ${ang.includes(id) ? 'checked' : ''}>${esc(nm[id] || id)}${BR.hadir[id] ? '' : ' <span class="bd b-r">tdk absen</span>'}</label>`).join('')}
+        <select class="bplus" style="margin-top:4px"><option value="">+ anggota lain</option>${BR.karyawan.filter(k => !semua.includes(k.id)).map(k => `<option value="${esc(k.id)}">${esc(k.nama)}${BR.hadir[k.id] ? '' : ' (tdk absen)'}</option>`).join('')}</select></td>
+        <td class="num bnilai"></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Belum ada data tungku. Isi di Pengaturan → Tungku Borongan.</div>';
+    hitungBor();
+    const r = await A('boronganBulan', {bulan: $('bTgl').value.slice(0, 7)}); $('bBln').textContent = $('bTgl').value.slice(0, 7);
+    $('bRekap').innerHTML = table([{h:'Karyawan', f:o => `<b>${esc(o.nama)}</b> <small>${esc(o.id)}</small>`}, {h:'Hari', c:'num', f:o => o.hari}, {h:'Total kg', c:'num', f:o => o.kg.toLocaleString('id-ID')}, {h:'Total borongan', c:'num', f:o => '<b>' + IDR(o.rp) + '</b>'}], r.orang, 'Belum ada input borongan bulan ini.');
+  });
+}
+function hitungBor(){ document.querySelectorAll('#bTable tr[data-i]').forEach(tr => { const t = BR.tungku[+tr.dataset.i], kg = +String(tr.querySelector('.bkg').value).replace(',', '.') || 0, n = tr.querySelectorAll('.ba:checked').length;
+  tr.querySelector('.bnilai').innerHTML = kg && n ? `<b>${IDR(kg * t.tarif / n)}</b><br><small>${IDR(kg * t.tarif)} ÷ ${n}</small>` : ''; }); }
+$('bTable').addEventListener('input', hitungBor); $('bTable').addEventListener('change', e => {
+  if (e.target.classList.contains('bplus') && e.target.value) { const id = e.target.value, o = e.target.selectedOptions[0].textContent; const l = document.createElement('label'); l.style.cssText = 'display:inline-flex;gap:4px;margin:2px 10px 2px 0;align-items:center'; l.innerHTML = `<input type="checkbox" class="ba" value="${esc(id)}" checked>${esc(o)}`; e.target.before(l); e.target.selectedOptions[0].remove(); e.target.value = ''; }
+  hitungBor(); });
+$('bLoad').onclick = loadBorongan; $('bTgl').onchange = loadBorongan; $('bSh').onchange = loadBorongan;
+$('bSave').onclick = () => busy($('s-payroll'), async () => {
+  const items = [...document.querySelectorAll('#bTable tr[data-i]')].map(tr => ({tungku: BR.tungku[+tr.dataset.i].kode, kg: String(tr.querySelector('.bkg').value).replace(',', '.'), anggota: [...tr.querySelectorAll('.ba:checked')].map(c => c.value)}));
+  const n = await A('boronganSimpan', {tanggal: $('bTgl').value, shift: $('bSh').value, items}); toast(n + ' tungku tersimpan.'); loadBorongan(); });
+
+/* tambahan / potongan */
+async function loadAdj(){
+  await busy($('s-payroll'), async () => {
+    const r = await A('penyesuaianList', {bulan: $('jBln').value});
+    $('jTable').innerHTML = table([{h:'Karyawan', f:x => `<b>${esc(x.Nama)}</b><br><small>${esc(x.ID_Karyawan)} · ${esc(x.PT)}</small>`},
+      {h:'Jenis', f:x => `<span class="bd ${x.Jenis === 'POTONG' ? 'b-r' : 'b-o'}">${x.Jenis === 'POTONG' ? 'Potongan' : 'Tambahan'}</span>${x.Kena_Pajak === 'Y' ? ' <small>kena pajak</small>' : ''}`},
+      {h:'Keterangan', f:x => esc(x.Keterangan)}, {h:'Jumlah', c:'num', f:x => '<b>' + IDR(x.Jumlah) + '</b>'}, {h:'', f:x => `<button class="btn g s" data-jd="${esc(x.ID)}">Hapus</button>`}], r, 'Belum ada tambahan/potongan bulan ini.');
+  });
+}
+$('jLoad').onclick = loadAdj; $('jBln').onchange = loadAdj;
+$('jTable').onclick = async e => { const b = e.target.closest('[data-jd]'); if (b) { await busy($('jTable'), () => A('penyesuaianHapus', {id: b.dataset.jd})); loadAdj(); } };
+$('jAdd').onclick = async () => {
+  const kar = await getKaryawan().catch(e => { toast(e.message, true); return null; }); if (!kar) return;
+  modal('Tambahan / potongan — ' + $('jBln').value, `<label>Karyawan</label><input id="jK" list="dlJ" placeholder="Ketik nama / ID"><datalist id="dlJ">${kar.filter(k => k.Status === 'AKTIF').map(k => `<option value="${esc(k.ID + ' — ' + k.Nama)}">`).join('')}</datalist>
+    <div class="g2"><div><label>Jenis</label><select id="jJ"><option value="TAMBAH">Tambahan (bonus/insentif)</option><option value="POTONG">Potongan (kasbon/pinjaman)</option></select></div><div><label>Kena pajak</label><select id="jP"><option value="Y">Ya</option><option value="N">Tidak</option></select></div></div>
+    <label>Keterangan</label><input id="jT" placeholder="mis. Kasbon 1 Des"><label>Jumlah (Rp)</label><input id="jN" inputmode="numeric">`, async m => {
+      await A('penyesuaianSimpan', {data: {Bulan: $('jBln').value, ID_Karyawan: m.querySelector('#jK').value.split(' — ')[0].trim(), Jenis: m.querySelector('#jJ').value, Kena_Pajak: m.querySelector('#jP').value, Keterangan: m.querySelector('#jT').value, Jumlah: m.querySelector('#jN').value}});
+      toast('Tersimpan.'); loadAdj(); });
+};
+
+/* ---------- PENGATURAN ---------- */
+let T = {nama: 'Shift', head: [], rows: []};
+const ATUR = {
+  Shift: {note: 'Grup SHIFT: shift dipilih otomatis berdasarkan jam scan paling dekat dengan jam masuk shift. Jam pulang lebih kecil dari jam masuk berarti melewati tengah malam. PT: ALL / SWM / GAN.',
+    sel: {2: ['ALL','SWM','GAN'], 3: ['NON-SHIFT','SHIFT']}, type: {4: 'time', 5: 'time'}},
+  Pos: {note: 'DINAMIS: QR tampil di tablet pos dan berganti tiap 30 detik (paling aman). STATIS: QR dicetak/ditempel, wajib isi Lat, Lng & Radius_m supaya absen hanya bisa di area pabrik. Radius kosong = GPS tidak dicek. Kunci dibuat otomatis jika kosong.',
+    sel: {2: ['ALL','SWM','GAN'], 3: ['DINAMIS','STATIS']}},
+  Libur: {note: 'Tanggal libur nasional / cuti bersama. PT: ALL / SWM / GAN.', sel: {2: ['ALL','SWM','GAN']}, type: {0: 'date'}},
+  Tungku: {note: 'Tarif borongan per kg untuk tiap tungku. Anggota: ID karyawan borongan default di tungku itu, pisahkan koma (mis. SWM-0005,SWM-0006,SWM-0007). Anggota bisa diubah saat input kg harian.', sel: {2: ['ALL','SWM','GAN']}},
+  Setting: {note: 'Ganti semua PIN default sebelum dipakai. Perubahan setting berlaku maksimal 2 menit setelah disimpan.', ro: {0: 1, 2: 1}}
+};
+$('aTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; [...$('aTabs').querySelectorAll('button[data-v]')].forEach(x => x.classList.toggle('on', x === b)); T.nama = b.dataset.v; loadAtur(); };
+async function loadAtur(){
+  await busy($('s-atur'), async () => { const r = await A('tabelGet', {nama: T.nama}); T.head = r.head; T.rows = r.rows; drawAtur(); });
+}
+function readGrid(){ return [...$('aTable').querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('[data-c]')].map(i => i.value)); }
+function drawAtur(){
+  const cfg = ATUR[T.nama], edit = ALLX();
+  const cell = (v, i) => {
+    if (!edit || (cfg.ro && cfg.ro[i] && v)) return `<input data-c="${i}" value="${esc(v)}" ${edit ? 'readonly' : 'disabled'} style="background:#f8fafc">`;
+    if (cfg.sel && cfg.sel[i]) return `<select data-c="${i}">${cfg.sel[i].map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    return `<input data-c="${i}" type="${(cfg.type && cfg.type[i]) || 'text'}" value="${esc(v)}">`;
+  };
+  const extra = T.nama === 'Pos';
+  $('aTable').innerHTML = `<table class="grid"><thead><tr>${T.head.map(h => `<th>${esc(h.replace(/_/g, ' '))}</th>`).join('')}${extra ? '<th>Aksi</th>' : ''}${edit ? '<th></th>' : ''}</tr></thead><tbody>${
+    T.rows.map((r, ri) => `<tr>${r.map((v, i) => `<td>${cell(v, i)}</td>`).join('')}${extra ? `<td style="white-space:nowrap"><button class="btn g s" data-qr="${ri}">${r[3] === 'STATIS' ? 'Cetak QR' : 'Layar QR'}</button>${edit ? ` <button class="btn g s" data-gps="${ri}" title="Isi Lat/Lng dari lokasi perangkat ini">📍</button>` : ''}</td>` : ''}${edit ? `<td><button class="btn g s" data-del="${ri}">✕</button></td>` : ''}</tr>`).join('')
+  }</tbody></table>`;
+  $('aNote').textContent = cfg.note;
+}
+$('aAdd').onclick = () => { T.rows = readGrid(); T.rows.push(T.head.map(() => '')); drawAtur(); };
+$('aSave').onclick = () => busy($('s-atur'), async () => {
+  const n = await A('tabelSimpan', {nama: T.nama, rows: readGrid()}); toast(n + ' baris tersimpan.'); cache.shift = null; loadAtur();
+});
+$('aTable').onclick = e => {
+  const d = e.target.closest('[data-del]'), q = e.target.closest('[data-qr]'), g = e.target.closest('[data-gps]');
+  if (d) { T.rows = readGrid(); T.rows.splice(+d.dataset.del, 1); drawAtur(); }
+  if (g) {
+    const tr = g.closest('tr');
+    navigator.geolocation.getCurrentPosition(p => { tr.querySelector('[data-c="5"]').value = p.coords.latitude.toFixed(6); tr.querySelector('[data-c="6"]').value = p.coords.longitude.toFixed(6);
+      if (!tr.querySelector('[data-c="7"]').value) tr.querySelector('[data-c="7"]').value = '300'; toast('Lokasi terisi (akurasi ±' + Math.round(p.coords.accuracy) + ' m). Klik Simpan.'); },
+      () => toast('Tidak bisa mengambil lokasi.', true), {enableHighAccuracy: true, timeout: 15000});
+  }
+  if (q) {
+    const r = readGrid()[+q.dataset.qr], kode = r[0], nama = r[1], mode = r[3], kunci = r[4];
+    if (!kode) return toast('Isi kode pos dan simpan dulu.', true);
+    if (mode === 'STATIS') cetakQR(kode, nama);
+    else modal('Layar QR — ' + nama, `<p>Buka link ini di <b>tablet pos</b> (Chrome), lalu tekan "Layar penuh". Tablet harus selalu tersambung internet & dicolok charger.</p>
+      <label>Link layar QR</label><input readonly value="${esc(new URL('qr/?pos=' + encodeURIComponent(kode) + '&key=' + encodeURIComponent(kunci), location.href).href)}" onclick="this.select()">
+      <label>Atau isi manual di tablet</label><p>Kode pos: <b>${esc(kode)}</b> · Kunci: <b>${esc(kunci || '(simpan dulu)')}</b></p>`);
+  }
+};
+function cetakQR(kode, nama){
+  const url = new URL('absen/?pos=' + encodeURIComponent(kode), location.href).href;
+  const box = document.createElement('div'); new QRCode(box, {text: url, width: 700, height: 700, correctLevel: QRCode.CorrectLevel.M});
+  setTimeout(() => {
+    const src = (box.querySelector('canvas') || box.querySelector('img')).toDataURL ? box.querySelector('canvas').toDataURL() : box.querySelector('img').src;
+    const w = window.open('', '_blank');
+    w.document.write(`<html><head><title>QR ${esc(kode)}</title><style>body{font-family:sans-serif;text-align:center;padding:40px}img{width:13cm}h1{margin:0 0 6px}p{color:#555}</style></head><body>
+      <h1>ABSENSI KARYAWAN</h1><p style="font-size:20px">${esc(nama)}</p><img src="${src}"><p style="font-size:18px">Scan dengan kamera HP → tekan ABSEN SEKARANG</p><p style="font-size:11px">${esc(url)}</p>
+      <script>setTimeout(()=>print(),400)<\/script></body></html>`);
+    w.document.close();
+  }, 200);
+}
+
+if (S) boot();
+</script>
+</body>
+</html>

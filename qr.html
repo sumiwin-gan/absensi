@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Absensi — Pos</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0f2238;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.pos{font-size:clamp(20px,3.4vw,34px);font-weight:800}
+.sub{opacity:.7;margin-top:4px;font-size:clamp(14px,2vw,18px)}
+.clock{font-size:clamp(40px,8vw,84px);font-weight:800;font-variant-numeric:tabular-nums;margin:10px 0 18px}
+#qrbox{background:#fff;padding:22px;border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#qr img,#qr canvas{width:min(62vh,78vw)!important;height:min(62vh,78vw)!important;display:block}
+.bar{width:min(62vh,78vw);height:8px;background:rgba(255,255,255,.15);border-radius:9px;margin:18px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;background:#14b8a6;width:100%;transition:width 1s linear}
+.hint{margin-top:14px;font-size:clamp(15px,2.2vw,22px);opacity:.9}
+.err{color:#fecaca;margin-top:12px;min-height:22px}
+form{background:#fff;color:#0f172a;padding:26px;border-radius:20px;width:min(420px,100%);text-align:left}
+form h2{margin-bottom:12px}
+input{width:100%;padding:14px;border:1.5px solid #e2e8f0;border-radius:12px;font:500 16px 'Plus Jakarta Sans';margin:6px 0 12px}
+button{border:0;border-radius:12px;padding:14px 18px;font:700 15px 'Plus Jakarta Sans';background:#0f2238;color:#fff;cursor:pointer;width:100%}
+.tools{position:fixed;top:12px;right:12px;display:flex;gap:8px}
+.tools button{width:auto;background:rgba(255,255,255,.12);padding:8px 12px;font-size:13px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<form id="setup" class="hide">
+  <h2>Pasang Layar QR Pos</h2>
+  <label>Kode Pos</label><input id="fPos" placeholder="mis. GERBANG-SWM" required>
+  <label>Kunci Pos</label><input id="fKey" placeholder="lihat di Back Office > Pengaturan > Pos" required>
+  <button>Mulai Tampilkan QR</button>
+  <p class="err" id="fErr" style="color:#dc2626"></p>
+</form>
+
+<div id="screen" class="hide">
+  <div class="pos" id="posNama">—</div>
+  <div class="sub">Scan untuk absen masuk / pulang</div>
+  <div class="clock" id="clock">--:--:--</div>
+  <div id="qrbox"><div id="qr"></div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="hint">Buka kamera HP → arahkan ke QR → tekan <b>ABSEN SEKARANG</b></div>
+  <div class="err" id="err"></div>
+</div>
+<div class="tools hide" id="tools"><button id="fs">Layar penuh</button><button id="reset">Ganti pos</button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+let POS = (P.get('pos') || localStorage.getItem('qr_pos') || '').toUpperCase();
+let KEY = P.get('key') || (POS && localStorage.getItem('qr_key_' + POS)) || '';
+if (P.has('key')) history.replaceState(null, '', location.pathname + '?pos=' + encodeURIComponent(POS));
+const ABSEN_URL = new URL('absen', location.href).href;
+let qr = null, timer = null, wake = null;
+
+setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('id-ID', {hour12:false}).replace(/\./g, ':'); }, 1000);
+
+function setup(msg){
+  $('setup').classList.remove('hide'); $('screen').classList.add('hide'); $('tools').classList.add('hide');
+  $('fPos').value = POS; $('fKey').value = ''; $('fErr').textContent = msg || '';
+}
+$('setup').onsubmit = e => {
+  e.preventDefault();
+  POS = $('fPos').value.trim().toUpperCase(); KEY = $('fKey').value.trim().toUpperCase();
+  start();
+};
+async function start(){
+  try {
+    const r = await api('qrToken', {pos: POS, kunci: KEY});
+    localStorage.setItem('qr_pos', POS); localStorage.setItem('qr_key_' + POS, KEY);
+    $('setup').classList.add('hide'); $('screen').classList.remove('hide'); $('tools').classList.remove('hide');
+    $('posNama').textContent = r.nama;
+    keepAwake(); draw(r);
+  } catch(e) { setup(e.message); }
+}
+function draw(r){
+  const url = ABSEN_URL + '?pos=' + encodeURIComponent(POS) + '&t=' + r.token;
+  $('qr').innerHTML = '';
+  qr = new QRCode($('qr'), {text: url, width: 600, height: 600, correctLevel: QRCode.CorrectLevel.M});
+  $('err').textContent = '';
+  const bar = $('bar'); bar.style.transition = 'none'; bar.style.width = (r.sisa / r.ganti * 100) + '%';
+  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = 'width ' + r.sisa + 's linear'; bar.style.width = '0%'; }));
+  clearTimeout(timer); timer = setTimeout(refresh, r.sisa * 1000 + 300);
+}
+async function refresh(){
+  try { draw(await api('qrToken', {pos: POS, kunci: KEY})); }
+  catch(e) {
+    $('err').textContent = 'Koneksi bermasalah: ' + e.message + ' — mencoba lagi…';
+    if (/kunci|tidak ditemukan/i.test(e.message)) return setup(e.message);
+    clearTimeout(timer); timer = setTimeout(refresh, 5000);
+  }
+}
+async function keepAwake(){ try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch(e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (POS && KEY && !$('screen').classList.contains('hide')) refresh(); } });
+$('fs').onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+$('reset').onclick = () => { if (confirm('Ganti pos di tablet ini?')) { localStorage.removeItem('qr_key_' + POS); clearTimeout(timer); KEY = ''; setup(); } };
+
+if (POS && KEY) start(); else setup();
+</script>
+</body>
+</html>
