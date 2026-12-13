@@ -156,6 +156,19 @@ td small{color:var(--mut);font-size:12px}
 .hide{display:none!important}
 .loading{opacity:.55;pointer-events:none;transition:opacity .15s}
 #scrim,.hb{display:none}
+/* sub-menu di sidebar */
+aside nav>*{flex-shrink:0}
+aside .chev{margin-left:auto;width:16px;height:16px;transition:transform .18s;opacity:.7}
+aside .nv.buka .chev{transform:rotate(90deg)}
+aside .sub{display:none;flex-direction:column;gap:1px;margin:2px 0 6px 21px;padding-left:12px;border-left:1px solid rgba(255,255,255,.1)}
+aside .sub.buka{display:flex}
+aside .sub button{background:none;border:0;color:#94a3b8;text-align:left;height:34px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:500;width:100%}
+aside .sub button:hover{color:#fff;background:rgba(255,255,255,.05)}
+aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
+#aTabs>button[data-v],#pTabs>button[data-v]{display:none!important}
+#s-payroll>.card:first-child{display:none}
+#aTabs{min-height:0;padding:8px 12px;justify-content:flex-end}#aTabs:not(:has(.sp>:not(.hide))){display:none}
+.spm:not(:has(>:not(.hide))){display:none!important}
 @media(max-width:900px){
   #login{grid-template-columns:1fr}#login .lb{display:none}#login .lf{padding:24px 18px;align-items:start;padding-top:12vh}
   #app{display:block}
@@ -163,7 +176,8 @@ td small{color:var(--mut);font-size:12px}
   body.laci aside{transform:none}
   #scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:49;opacity:0;pointer-events:none;transition:opacity .2s}
   body.laci #scrim{opacity:1;pointer-events:auto}body.laci{overflow:hidden}
-  aside button.nv{height:44px;font-size:14.5px}
+  aside button.nv{height:44px;font-size:14.5px}aside .sub button{height:40px;font-size:14px}
+  #aTabs{display:none}
   main{padding:0 12px 24px}
   .top{position:sticky;top:0;flex-wrap:nowrap;gap:10px;padding:10px 0 10px;margin:0 -12px 10px;padding-left:8px;padding-right:12px;background:rgba(244,246,249,.96);border-bottom:1px solid var(--line)}
   .hb{display:grid;place-items:center;flex:none;width:40px;height:40px;border:0;background:none;border-radius:10px;color:var(--ink)}.hb:active{background:#e2e8f0}
@@ -416,18 +430,53 @@ function aturHP(){
   });
 }
 MQ.addEventListener('change', aturHP); aturHP();
+/* sub-menu Pengaturan & Payroll di sidebar */
+const SUB = {atur: 'aTabs', payroll: 'pTabs'}, CHEV = '<svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+Object.entries(SUB).forEach(([sec, tid]) => {
+  const nv = document.querySelector(`aside button[data-s=${sec}]`), sub = document.createElement('div');
+  nv.insertAdjacentHTML('beforeend', CHEV); nv.dataset.induk = sec; nv.removeAttribute('data-s'); nv.dataset.s2 = sec;
+  sub.className = 'sub'; sub.id = 'sub-' + sec;
+  sub.innerHTML = [...$(tid).querySelectorAll('button[data-v]')].map(b => `<button data-p="${sec}" data-v="${b.dataset.v}">${b.innerHTML}</button>`).join('');
+  nv.after(sub);
+});
+function syncSub(){
+  Object.entries(SUB).forEach(([sec, tid]) => {
+    const nv = document.querySelector(`aside [data-induk=${sec}]`), sub = $('sub-' + sec);
+    sub.querySelectorAll('button').forEach(b => { const t = $(tid).querySelector(`button[data-v="${b.dataset.v}"]`); b.classList.toggle('hide', t.classList.contains('hide')); b.classList.toggle('on', sec === sec_() && t.classList.contains('on')); });
+    if (nv.classList.contains('hide')) sub.classList.remove('buka');
+  });
+}
+const sec_ = () => sec;
+function subPilih(p, v){
+  const tid = SUB[p];
+  $(tid).querySelectorAll('button[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  if (p === 'atur') T.nama = v; else { pView = v; ['proses','gaji','borongan','adj'].forEach(k => $('pv-' + k).classList.toggle('hide', k !== v)); }
+  go(p);
+  const lbl = $(tid).querySelector(`button[data-v="${v}"]`).textContent;
+  $('subtitle').textContent = $('title').textContent; $('title').textContent = lbl; document.title = lbl + ' — Back Office Absensi';
+}
+document.querySelector('aside').addEventListener('click', e => {
+  const ind = e.target.closest('[data-induk]');
+  if (ind) { const p = ind.dataset.induk, sub = $('sub-' + p), buka = !sub.classList.contains('buka');
+    Object.keys(SUB).forEach(k => { const o = k === p && buka; $('sub-' + k).classList.toggle('buka', o); document.querySelector(`aside [data-induk=${k}]`).classList.toggle('buka', o); });
+    if (buka && sec !== p) { const t = $(SUB[p]).querySelector('button[data-v].on:not(.hide)') || $(SUB[p]).querySelector('button[data-v]:not(.hide)'); subPilih(p, t.dataset.v); laci(false); }
+    return; }
+  const c = e.target.closest('.sub button'); if (c) { subPilih(c.dataset.p, c.dataset.v); laci(false); }
+});
 const laci = o => document.body.classList.toggle('laci', o);
 document.querySelector('aside').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { go(b.dataset.s); laci(false); } });
 $('hb').onclick = () => laci(true); $('scrim').onclick = () => laci(false);
 addEventListener('keydown', e => { if (e.key === 'Escape') laci(false); });
 function go(s){
   sec = s;
-  document.querySelectorAll('aside button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  document.querySelectorAll('aside button[data-s],aside [data-induk]').forEach(b => b.classList.toggle('on', (b.dataset.s || b.dataset.induk) === s));
+  Object.keys(SUB).forEach(k => { $('sub-' + k).classList.toggle('buka', k === s); document.querySelector(`aside [data-induk=${k}]`).classList.toggle('buka', k === s); });
   document.querySelectorAll('main section').forEach(x => x.classList.toggle('hide', x.id !== 's-' + s));
   const JT = {harian: ['Absensi harian', 'Kehadiran, keterlambatan, dan selfie per tanggal'], izin: ['Izin, cuti & dinas', 'Persetujuan izin, sakit, cuti, izin keluar, dan dinas luar'],
     lembur: ['Lembur', 'Persetujuan jam lembur dari data absensi'], rekap: ['Rekap bulanan', 'Ringkasan kehadiran per karyawan untuk satu bulan'],
     karyawan: ['Karyawan', 'Data induk karyawan SWM & GAN'], payroll: ['Payroll', 'Perhitungan gaji, BPJS, PPh 21, borongan, dan slip gaji'], atur: ['Pengaturan', 'Shift, pos QR, hari libur, potongan, dan parameter sistem']}[s];
   scrollTo(0, 0); $('title').textContent = JT[0]; $('subtitle').textContent = JT[1]; document.title = JT[0] + ' — Back Office Absensi';
+  syncSub();
   ({payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
 }
 $('pt').onchange = () => { cache = {}; go(sec); };
