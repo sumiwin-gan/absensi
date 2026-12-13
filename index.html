@@ -741,7 +741,7 @@ function drawHarian(){
     {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl) + (r.fotoP || r.lokP ? ` <button class="btn g s" data-foto="${esc(r.id)}" data-k="P" title="Selfie & lokasi">📷</button>` : '') + (r.posp ? `<br><small>${esc(r.posp)}</small>` : '')},
     {h:'Telat', c:'num', f:r => r.telat ? `<span class="bd b-w">${r.telat} m</span>` : ''}, {h:'Plg cepat', c:'num', f:r => r.pc ? (/Pulang cepat diizinkan/.test(r.cat || '') ? `<span class="bd b-b" title="Diizinkan">${r.pc} m ✓</span>` : `<span class="bd b-r" title="Tanpa izin">${r.pc} m</span>`) : ''},
     {h:'Lembur', c:'num', f:r => r.lembur ? `<span class="bd ${stB(r.ls)}">${fJ(r.lembur)} j</span>` : ''},
-    {h:'Catatan', f:r => r.cat ? `<small style="color:${/HP/.test(r.cat) ? 'var(--bad)' : 'inherit'}">${esc(r.cat)}</small>` : ''},
+    {h:'Catatan', f:r => r.cat ? `<small style="color:${/HP|TIDAK COCOK|tidak dicek/.test(r.cat) ? 'var(--bad)' : 'inherit'}">${/TIDAK COCOK/.test(r.cat) ? '⚠ ' : ''}${esc(r.cat)}</small>` : ''},
     {h:'', f:r => `<button class="btn g s" data-edit="${esc(r.id)}">Edit</button>`}
   ], H.hadir.filter(f), 'Belum ada yang absen.');
   else if (hView === 'belum') html = table([
@@ -926,10 +926,11 @@ function drawKaryawan(){
     {h:'ID', f:r => `<b>${esc(r.ID)}</b>`}, {h:'Nama', f:r => esc(r.Nama)}, {h:'PT', f:r => esc(r.PT)}, {h:'Departemen', f:r => esc(r.Departemen)}, {h:'Jabatan', f:r => esc(r.Jabatan)},
     {h:'Grup', f:r => `<span class="bd ${r.Grup === 'SHIFT' ? 'b-b' : 'b-m'}">${esc(r.Grup)}</span>`}, {h:'Status', f:r => `<span class="bd ${r.Status === 'AKTIF' ? 'b-o' : 'b-r'}">${esc(r.Status)}</span>`},
     {h:'Cuti', f:r => { const c = r.Cuti || {}; return !c.jatah ? `<span class="bd b-m" title="${esc(c.ket || '')}">${c.ket && /berlaku/.test(c.ket) ? 'Belum' : 'Tidak'}</span>` : `<span style="white-space:nowrap"><b>${c.sisa}</b><small> / ${c.jatah} hari</small></span>`; }},
+    {h:'Wajah', f:r => r.Wajah ? `<button class="btn g s" data-kw="${esc(r.ID)}" title="Terdaftar ${esc(r.Wajah_Tgl)}">🙂 Lihat</button>` : '<small title="Terdaftar otomatis saat absen pertama">belum</small>'},
     {h:'HP', f:r => r.HP === 'Terdaftar' ? '📱' : '<small>—</small>'},
     {h:'', f:r => `<button class="btn g s" data-ke="${esc(r.ID)}">Edit</button>${r.HP === 'Terdaftar' ? ` <button class="btn g s" data-kr="${esc(r.ID)}">Reset HP</button>` : ''}`}
   ], rows.slice(0, 600), 'Belum ada data karyawan.');
-  $('kNote').textContent = `${rows.length} karyawan` + (rows.length > 600 ? ' (600 pertama ditampilkan, gunakan pencarian)' : '') + ' · Reset HP dipakai jika karyawan ganti HP, supaya tidak ditandai "HP berbeda".';
+  $('kNote').textContent = `${rows.length} karyawan` + (rows.length > 600 ? ' (600 pertama ditampilkan, gunakan pencarian)' : '') + ' · Reset HP dipakai jika karyawan ganti HP. Wajah terdaftar otomatis saat absen pertama; klik "Lihat" untuk memeriksa.';
 }
 $('kQ').oninput = drawKaryawan; $('kSt').onchange = drawKaryawan;
 function formKaryawan(k){
@@ -952,9 +953,18 @@ function formKaryawan(k){
     });
   const mm = document.querySelector('.mb:last-of-type'); mm.querySelector('#fCm').onchange = e => mm.querySelector('#fCbox').classList.toggle('hide', e.target.value !== 'cus');
 }
+function lihatWajah(k){
+  const m = modal('Wajah terdaftar — ' + k.Nama, `<div style="text-align:center">
+    <div id="wjImg" style="margin:0 auto;width:240px;height:320px;background:#f1f5f9;border-radius:12px;display:grid;place-items:center;overflow:hidden;color:var(--mut)">${k.Wajah_Foto ? 'Memuat…' : 'Foto tidak tersimpan'}</div>
+    <p style="margin-top:10px">${esc(k.ID)} · ${esc(k.PT)} · ${esc(k.Departemen || '')}<br><small style="color:var(--mut)">Didaftarkan otomatis saat absen pertama · ${esc(k.Wajah_Tgl)}</small></p>
+    <p class="note" style="padding:10px 0 0;text-align:left">Pastikan foto ini benar wajah <b>${esc(k.Nama)}</b>. Jika salah orang, atau karyawan berubah penampilan sehingga sering ditandai "tidak cocok", klik <b>Daftar ulang wajah</b>: selfie absen berikutnya menjadi wajah terdaftar baru.</p></div>`,
+    async () => { await A('karyawanResetWajah', {id: k.ID}); toast('Wajah ' + k.Nama + ' dihapus. Absen berikutnya mendaftarkan wajah baru.'); loadKaryawan(true); }, 'Daftar ulang wajah');
+  if (k.Wajah_Foto) A('fotoGet', {id: k.Wajah_Foto}).then(src => { m.querySelector('#wjImg').innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover">`; }).catch(e => { m.querySelector('#wjImg').textContent = e.message; });
+}
 $('kAdd').onclick = () => formKaryawan();
 $('kTable').onclick = async e => {
-  const ed = e.target.closest('[data-ke]'), rs = e.target.closest('[data-kr]');
+  const ed = e.target.closest('[data-ke]'), rs = e.target.closest('[data-kr]'), wj = e.target.closest('[data-kw]');
+  if (wj) return lihatWajah(cache.kar.find(k => k.ID === wj.dataset.kw));
   if (ed) formKaryawan(cache.kar.find(k => k.ID === ed.dataset.ke));
   if (rs && confirm('Reset HP terdaftar untuk ' + rs.dataset.kr + '? HP berikutnya yang dipakai absen akan menjadi HP terdaftar.')) {
     await busy($('kTable'), () => A('karyawanResetDevice', {id: rs.dataset.kr})); toast('HP direset.'); loadKaryawan(true);
