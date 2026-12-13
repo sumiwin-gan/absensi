@@ -155,16 +155,40 @@ td small{color:var(--mut);font-size:12px}
 .ok-t{color:var(--ok);font-weight:600}.er-t{color:var(--bad);font-weight:600}
 .hide{display:none!important}
 .loading{opacity:.55;pointer-events:none;transition:opacity .15s}
+#scrim,.hb{display:none}
 @media(max-width:900px){
-  #login{grid-template-columns:1fr}#login .lb{display:none}
-  #app{grid-template-columns:1fr}
-  aside{position:sticky;height:auto;flex-direction:row;align-items:center;padding:8px;gap:8px;z-index:6}
-  .logo{padding:0 4px}.logo div{display:none}
-  aside nav{flex-direction:row;overflow-x:auto}.grp{display:none}
-  aside button.nv{width:auto;white-space:nowrap}aside button.nv.on::before{display:none}
-  .usr{border:0;margin:0;padding:0}.usr div{display:none}
-  main{padding:0 14px 20px}.top{position:static}
-  .tabs .sp{margin-left:0;width:100%}.tabs .sp input{width:100%}
+  #login{grid-template-columns:1fr}#login .lb{display:none}#login .lf{padding:24px 18px;align-items:start;padding-top:12vh}
+  #app{display:block}
+  aside{position:fixed;left:0;top:0;bottom:0;width:min(290px,84vw);height:auto;z-index:50;transform:translateX(-105%);transition:transform .22s ease;box-shadow:8px 0 30px rgba(0,0,0,.25)}
+  body.laci aside{transform:none}
+  #scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:49;opacity:0;pointer-events:none;transition:opacity .2s}
+  body.laci #scrim{opacity:1;pointer-events:auto}body.laci{overflow:hidden}
+  aside button.nv{height:44px;font-size:14.5px}
+  main{padding:0 12px 24px}
+  .top{position:sticky;top:0;flex-wrap:nowrap;gap:10px;padding:10px 0 10px;margin:0 -12px 10px;padding-left:8px;padding-right:12px;background:rgba(244,246,249,.96);border-bottom:1px solid var(--line)}
+  .hb{display:grid;place-items:center;flex:none;width:40px;height:40px;border:0;background:none;border-radius:10px;color:var(--ink)}.hb:active{background:#e2e8f0}
+  .top .tt{flex:1;min-width:0}.top h2{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top p{display:none}
+  .top .tr select{height:36px;max-width:120px}
+  .toolbar{padding:10px;gap:8px}.toolbar>*{flex:1 1 auto}.toolbar input,.toolbar select{min-width:0;flex:1 1 130px}.toolbar .sep{display:none}.toolbar .grow{display:none}
+  .toolbar .btn{flex:1 1 auto}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}.stat{min-height:0;padding:10px 12px}.stat b{font-size:20px;margin-top:2px}.stat span{font-size:11.5px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding:0 6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+  .tabs>button{flex:none;padding:0 10px;font-size:13px;height:44px}
+  .tabs .sp{margin-left:0;flex:none;padding:6px 4px}.tabs .sp input{width:180px}
+  .tw{max-height:none;-webkit-overflow-scrolling:touch}
+  .spm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}.spm>*{flex:1 1 auto}.spm input{width:100%;min-width:0;flex:1 1 100%}.spm .btn{flex:1 1 0}
+  .tw td{white-space:nowrap}.tw td:first-child,.tw th:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 var(--line2)}.tw th:first-child{z-index:3;background:#f8fafc}
+  .tw td .bd{white-space:nowrap}
+  th{font-size:11.5px;padding:8px 10px}td{padding:8px 10px;font-size:13px}td:first-child{min-width:140px}
+  .mb{place-items:end center;padding:0}.md{width:100%;max-height:92vh;border-radius:16px 16px 0 0}
+  .mh{padding:14px 16px}.mbd{padding:12px 16px 16px}.mf{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}.mf .btn{flex:1}
+  .g2{grid-template-columns:1fr}
+  .frm{grid-template-columns:1fr;padding:10px;gap:10px}.fs{padding:14px}
+  .fr{grid-template-columns:1fr;gap:6px}
+  .fs .row2,.cbx{grid-template-columns:1fr 1fr}
+  .dd .menu{right:auto;left:0}
+  .toast{left:12px;right:12px;bottom:12px;max-width:none}
+  .note{font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -194,6 +218,7 @@ td small{color:var(--mut);font-size:12px}
 </div>
 
 <div id="app" class="hide">
+  <div id="scrim"></div>
   <aside>
     <div class="logo"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div>Absensi &amp; Payroll<small>SWM · GAN</small></div></div>
     <nav>
@@ -213,7 +238,7 @@ td small{color:var(--mut);font-size:12px}
       <button id="logout" title="Keluar"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></div>
   </aside>
   <main>
-    <div class="top"><div><h2 id="title">Absensi harian</h2><p id="subtitle"></p></div>
+    <div class="top"><button class="hb" id="hb" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="tt"><h2 id="title">Absensi harian</h2><p id="subtitle"></p></div>
       <div class="tr"><select id="pt" class="hide"><option value="ALL">Semua PT</option><option>SWM</option><option>GAN</option></select></div></div>
 
     <!-- HARIAN -->
@@ -382,7 +407,19 @@ function boot(){
   go('harian');
   setTimeout(() => { getKaryawan().catch(() => {}); getShift().catch(() => {}); }, 1500);
 }
-document.querySelector('aside').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) go(b.dataset.s); });
+/* layar HP: bar pencarian/tombol di bawah tab supaya tidak ikut tergulir */
+const MQ = matchMedia('(max-width:900px)');
+function aturHP(){
+  document.querySelectorAll('.tabs').forEach(t => {
+    if (MQ.matches) { const sp = t.querySelector(':scope>.sp'); if (sp) { sp.classList.replace('sp', 'spm'); t.after(sp); } }
+    else { const sp = t.nextElementSibling; if (sp && sp.classList.contains('spm')) { sp.classList.replace('spm', 'sp'); t.appendChild(sp); } }
+  });
+}
+MQ.addEventListener('change', aturHP); aturHP();
+const laci = o => document.body.classList.toggle('laci', o);
+document.querySelector('aside').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { go(b.dataset.s); laci(false); } });
+$('hb').onclick = () => laci(true); $('scrim').onclick = () => laci(false);
+addEventListener('keydown', e => { if (e.key === 'Escape') laci(false); });
 function go(s){
   sec = s;
   document.querySelectorAll('aside button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
@@ -390,7 +427,7 @@ function go(s){
   const JT = {harian: ['Absensi harian', 'Kehadiran, keterlambatan, dan selfie per tanggal'], izin: ['Izin, cuti & dinas', 'Persetujuan izin, sakit, cuti, izin keluar, dan dinas luar'],
     lembur: ['Lembur', 'Persetujuan jam lembur dari data absensi'], rekap: ['Rekap bulanan', 'Ringkasan kehadiran per karyawan untuk satu bulan'],
     karyawan: ['Karyawan', 'Data induk karyawan SWM & GAN'], payroll: ['Payroll', 'Perhitungan gaji, BPJS, PPh 21, borongan, dan slip gaji'], atur: ['Pengaturan', 'Shift, pos QR, hari libur, potongan, dan parameter sistem']}[s];
-  $('title').textContent = JT[0]; $('subtitle').textContent = JT[1]; document.title = JT[0] + ' — Back Office Absensi';
+  scrollTo(0, 0); $('title').textContent = JT[0]; $('subtitle').textContent = JT[1]; document.title = JT[0] + ' — Back Office Absensi';
   ({payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
 }
 $('pt').onchange = () => { cache = {}; go(sec); };
