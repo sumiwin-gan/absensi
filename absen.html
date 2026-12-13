@@ -14,8 +14,8 @@
   if (!pt) pt = (q.get('pt') || '').toUpperCase();
   if (!pt) { var ps = (q.get('pos') || '').toUpperCase(); pt = ps.indexOf('GAN') >= 0 ? 'GAN' : ps.indexOf('SWM') >= 0 ? 'SWM' : ''; }
   pt = pt === 'GAN' ? 'GAN' : 'SWM'; window.APP_PT = pt; var k = pt.toLowerCase();
-  document.write('<link rel="manifest" id="mf" href="manifest-' + k + '.webmanifest"><link rel="apple-touch-icon" id="ati" href="icon-' + k + '-192.png"><link rel="icon" id="fav" href="icon-' + k + '-192.png"><meta name="apple-mobile-web-app-title" id="amt" content="Absensi ' + pt + '">');
-  document.title = 'Absensi ' + pt;
+  document.write('<link rel="manifest" id="mf" href="manifest-' + k + '.webmanifest"><link rel="apple-touch-icon" id="ati" href="icon-' + k + '-192.png"><link rel="icon" id="fav" href="icon-' + k + '-192.png"><meta name="apple-mobile-web-app-title" id="amt" content="HaloAbsen ' + pt + '">');
+  document.title = 'HaloAbsen ' + pt;
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,7 +37,7 @@ button{font-family:inherit}
 .bell i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#f97316;font:700 10px/16px 'Plus Jakarta Sans',system-ui,sans-serif;font-style:normal;text-align:center}
 .logo{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}
 .logo .lm{width:40px;height:40px;border-radius:12px;background:#fff;color:var(--blue);display:grid;place-items:center}
-.logo b{font-size:26px;font-weight:800;letter-spacing:-.3px}.logo b span{font-weight:600;opacity:.8}
+.logo b{font-size:26px;font-weight:800;letter-spacing:-.3px}.logo b span{font-weight:800;opacity:1;color:#bfe0ff}body.pt-gan .logo b span{color:#b4f5df}
 .brandsub{position:relative;z-index:1;text-align:center;font-size:12px;opacity:.75;margin-top:2px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600}
 .chiprow{position:relative;z-index:1;display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -134,6 +134,7 @@ nav button.on{color:var(--blue)}
 nav .fab{position:relative;top:-18px}
 nav .fab span{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(31,95,216,.4);border:4px solid #fff}
 nav .fab{color:var(--ink2)}
+body.pt-gan{--blue:#12a07e;--blue2:#0b6e57;--sky:#14b8a6}body.pt-gan .today .ic,body.pt-gan .m1{background:#e3f7f0}
 .hide{display:none!important}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -735,11 +736,11 @@ $('pX').onclick = stopPindai;
 // --- nama aplikasi per PT
 function setPT(pt){
   pt = pt === 'GAN' ? 'GAN' : 'SWM'; window.APP_PT = pt; const k = pt.toLowerCase();
-  document.title = 'Absensi ' + pt;
-  $('brand').innerHTML = 'absensi<span>' + pt + '</span>'; $('brandSub').textContent = pt === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti';
+  document.title = 'HaloAbsen ' + pt;
+  $('brand').innerHTML = 'Halo<span>Absen</span>'; document.body.classList.toggle('pt-gan', pt === 'GAN'); document.querySelector('meta[name=theme-color]')?.setAttribute('content', pt === 'GAN' ? '#0b7a5e' : '#0c3a9c'); $('brandSub').textContent = pt === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti';
   const set = (id, a, v) => { const e = document.getElementById(id); if (e && e.getAttribute(a) !== v) e.setAttribute(a, v); };
-  set('mf', 'href', 'manifest-' + k + '.webmanifest'); set('ati', 'href', 'icon-' + k + '-192.png'); set('fav', 'href', 'icon-' + k + '-192.png'); set('amt', 'content', 'Absensi ' + pt);
-  const t = $('pasangJudul'); if (t) t.textContent = '📲 Pasang aplikasi "Absensi ' + pt + '" di HP ini';
+  set('mf', 'href', 'manifest-' + k + '.webmanifest'); set('ati', 'href', 'icon-' + k + '-192.png'); set('fav', 'href', 'icon-' + k + '-192.png'); set('amt', 'content', 'HaloAbsen ' + pt);
+  const t = $('pasangJudul'); if (t) t.textContent = '📲 Pasang aplikasi "HaloAbsen ' + pt + '" di HP ini';
 }
 setPT(me ? me.pt : window.APP_PT);
 

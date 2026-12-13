@@ -1,13 +1,13 @@
 {
   "id": "absensi-gan",
-  "name": "Absensi GAN",
-  "short_name": "Absensi GAN",
+  "name": "HaloAbsen GAN",
+  "short_name": "HaloAbsen GAN",
   "description": "Absen, izin, cuti & dinas luar karyawan PT Garuda Aluminium Nusantara",
   "start_url": "absen?pt=GAN&app=1",
   "scope": "./absen",
   "display": "fullscreen",
-  "background_color": "#0f2238",
-  "theme_color": "#0f2238",
+  "background_color": "#ffffff",
+  "theme_color": "#12a07e",
   "icons": [
     {
       "src": "icon-gan-192.png",

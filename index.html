@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* aplikasi Back Office terpasang di alamat .../index.html (terpisah dari aplikasi absen karyawan) */
 if (/\/$/.test(location.pathname) && location.protocol.startsWith('http')) location.replace('index.html' + location.search + location.hash);</script>
-<title>Back Office Absensi — SWM · GAN</title>
+<title>HaloHR — SWM · GAN</title>
 <link rel="manifest" href="manifest-bo.webmanifest">
 <meta name="theme-color" content="#0f2238">
 <link rel="icon" href="icon-bo-192.png"><link rel="apple-touch-icon" href="icon-bo-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="HRD Absensi"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HaloHR"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -245,7 +245,7 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
 <div id="prog"></div>
 <div id="login">
   <div class="lb">
-    <div class="mk"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Absensi &amp; Payroll</div>
+    <div class="mk"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>HaloHR</div>
     <div><h2>Kehadiran, izin, lembur, dan gaji dalam satu sistem.</h2>
       <ul><li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Absen QR dinamis dengan selfie &amp; GPS</li>
         <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Persetujuan izin, cuti, dinas &amp; lembur</li>
@@ -261,20 +261,20 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
     <input type="password" id="pin" placeholder="••••••" inputmode="numeric" autocomplete="current-password">
     <button class="btn t" id="bLogin">Masuk</button>
     <p id="lErr" style="color:var(--bad);margin:12px 0 0;font-size:13px"></p>
-    <button type="button" class="btn g hide pasangBO" style="width:100%;margin-top:14px">📲 Pasang aplikasi Back Office di HP ini</button>
+    <button type="button" class="btn g hide pasangBO" style="width:100%;margin-top:14px">📲 Pasang aplikasi HaloHR di HP ini</button>
   </form></div>
 </div>
 
 <div id="app" class="hide">
   <div id="scrim"></div>
   <aside>
-    <div class="logo"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div>Absensi &amp; Payroll<small>SWM · GAN</small></div></div>
+    <div class="logo"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div>HaloHR<small>Absensi &amp; Payroll · SWM · GAN</small></div></div>
     <nav>
       <div class="grp">Operasional</div>
       <button class="nv" data-s="dash"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/></svg>Dashboard</button>
       <button class="nv" data-s="harian"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Absensi harian</button>
       <button class="nv" data-s="izin"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Izin, cuti &amp; dinas<span class="n hide" id="nIzin"></span></button>
-      <button class="nv" data-s="lembur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lembur</button>
+      <button class="nv" data-s="lembur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lembur<span class="n hide" id="nLembur"></span></button>
       <button class="nv" data-s="rekap"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/></svg>Rekap bulanan</button>
       <div class="grp">Data</div>
       <button class="nv" data-s="karyawan"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .8 3.2 2.6 3.5 5.2"/></svg>Karyawan</button>
@@ -381,7 +381,7 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
     <!-- PENGATURAN -->
     <section id="s-atur" class="hide">
       <div class="card">
-        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="ATURAN" id="tabAturan">Payroll &amp; BPJS</button><button data-v="DATA" id="tabData">Data &amp; backup</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
+        <div class="tabs" id="aTabs"><button data-v="Shift" class="on">Shift</button><button data-v="Pos">Pos &amp; QR</button><button data-v="Libur">Hari libur</button><button data-v="Tungku" id="tabTungku">Tungku borongan</button><button data-v="Potongan_Telat" id="tabTelat">Potongan telat</button><button data-v="ATURAN" id="tabAturan">Payroll &amp; BPJS</button><button data-v="DATA" id="tabData">Data &amp; backup</button><button data-v="NOTIF" id="tabNotif">Notifikasi</button><button data-v="Setting" id="tabSetting">Setting &amp; PIN</button>
           <span class="sp"><button class="btn g s" id="aAdd">+ Tambah baris</button><button class="btn t s" id="aSave">Simpan perubahan</button></span></div>
         <div class="tw" id="aTable"></div>
         <div class="note" id="aNote"></div>
@@ -453,7 +453,7 @@ $('fLogin').onsubmit = async e => {
   catch(err) { $('lErr').textContent = err.message; }
   finally { $('bLogin').disabled = false; }
 };
-function logout(){ localStorage.removeItem('bo_sesi'); S = null; $('app').classList.add('hide'); $('login').classList.remove('hide'); }
+function logout(){ localStorage.removeItem('bo_sesi'); S = null; clearInterval(tNotif); try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch(e) {} $('app').classList.add('hide'); $('login').classList.remove('hide'); }
 $('logout').onclick = logout;
 
 function boot(){
@@ -467,12 +467,14 @@ function boot(){
   $('uNm').textContent = S.nama || 'Pengguna';
   $('uAv').textContent = (S.nama || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   $('scopeTxt').textContent = S.scope === 'PAY' ? 'Payroll · semua PT' : ALLX() ? 'HRD pusat · semua PT' : 'Admin ' + S.scope;
-  $('grpPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabAturan').classList.toggle('hide', S.scope !== 'PAY'); $('tabData').classList.toggle('hide', !ALLX());
+  $('grpPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabAturan').classList.toggle('hide', S.scope !== 'PAY'); $('tabData').classList.toggle('hide', !ALLX()); $('tabNotif').classList.toggle('hide', !ALLX());
   $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX()); $('tabTelat').classList.toggle('hide', !ALLX());
   $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
   const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
   $('dBln').value = today().slice(0, 7);
-  go('dash');
+  const tuju = new URLSearchParams(location.search).get('go');
+  go(tuju === 'izin' || tuju === 'lembur' ? tuju : 'dash');
+  mulaiNotif();
   setTimeout(() => { getKaryawan().catch(() => {}); getShift().catch(() => {}); }, 1500);
 }
 /* layar HP: bar pencarian/tombol di bawah tab supaya tidak ikut tergulir */
@@ -541,7 +543,7 @@ const sudahApp = () => matchMedia('(display-mode: standalone)').matches || match
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 function tombolPasang(){ document.querySelectorAll('.pasangBO').forEach(b => b.classList.toggle('hide', sudahApp() || !(promptPasang || isIOS))); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; tombolPasang(); });
-addEventListener('appinstalled', () => { promptPasang = null; tombolPasang(); toast('Aplikasi Back Office terpasang. Buka dari ikon "HRD Absensi" di layar HP.'); });
+addEventListener('appinstalled', () => { promptPasang = null; tombolPasang(); toast('Aplikasi HaloHR terpasang. Buka dari ikonnya di layar HP.'); });
 document.querySelectorAll('.pasangBO').forEach(b => b.onclick = async () => {
   if (promptPasang) { promptPasang.prompt(); await promptPasang.userChoice.catch(() => {}); promptPasang = null; return tombolPasang(); }
   modal('Pasang di iPhone', '<ol style="margin-left:18px;line-height:1.9"><li>Buka halaman ini di <b>Safari</b></li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas)</li><li>Pilih <b>Tambah ke Layar Utama</b></li><li>Ketuk <b>Tambah</b></li></ol>');
@@ -549,6 +551,76 @@ document.querySelectorAll('.pasangBO').forEach(b => b.onclick = async () => {
 tombolPasang();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 $('navAbsen').onclick = () => { const pt = S.scope === 'GAN' ? 'GAN' : 'SWM'; open('absen?pt=' + pt, '_blank'); };
+
+/* ---------- NOTIFIKASI (lonceng, badge ikon, notifikasi HP) ---------- */
+var tNotif = null, notifPertama = true, LIHAT = 'bo_notif_lihat';
+function mulaiNotif(){ clearInterval(tNotif); notifPertama = true; cekNotif(); tNotif = setInterval(cekNotif, 60000); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.sesi) cekNotif(); });
+async function cekNotif(){
+  if (!S || !S.sesi || document.hidden) return;
+  let r; try { r = await api('notif', {sesi: S.sesi, pt: $('pt').value, nama: S.nama}); } catch(e) { return; }
+  const set = (id, n) => { $(id).textContent = n > 99 ? '99+' : n; $(id).classList.toggle('hide', !n); };
+  set('nIzin', r.izin); set('nLembur', r.lembur);
+  const tot = r.izin + r.lembur;
+  try { if (navigator.setAppBadge) tot ? navigator.setAppBadge(tot) : navigator.clearAppBadge(); } catch(e) {}
+  document.title = (tot ? '(' + tot + ') ' : '') + document.title.replace(/^\(\d+\)\s*/, '');
+  let lihat = []; try { lihat = JSON.parse(localStorage.getItem(LIHAT) || '[]'); } catch(e) {}
+  const baru = r.baru.filter(z => !lihat.includes(z.id));
+  try { localStorage.setItem(LIHAT, JSON.stringify(r.baru.map(z => z.id).concat(lihat).slice(0, 200))); } catch(e) {}
+  if (notifPertama) { notifPertama = false; return; }            // saat baru dibuka: cukup badge, tidak membanjiri notifikasi
+  if (!baru.length) return;
+  const JN = {IZIN: 'Izin', SAKIT: 'Sakit', CUTI: 'Cuti', KELUAR: 'Izin keluar', PULANG: 'Pulang cepat', DINAS: 'Dinas luar'};
+  toast(baru.length === 1 ? `Pengajuan baru: ${JN[baru[0].jenis] || baru[0].jenis} — ${baru[0].nama}` : `${baru.length} pengajuan baru menunggu persetujuan`);
+  if (sec === 'izin') loadIzin && loadIzin();
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker?.getRegistration().catch(() => null);
+  baru.slice(0, 3).forEach(z => {
+    const judul = 'Pengajuan ' + (JN[z.jenis] || z.jenis), opt = {body: z.nama + ' · ' + z.pt + ' · ' + z.mulai, icon: 'icon-bo-192.png', badge: 'icon-bo-192.png', tag: z.id, data: {url: 'index.html?go=izin'}};
+    try { reg ? reg.showNotification(judul, opt) : new Notification(judul, opt); } catch(e) {}
+  });
+}
+async function izinNotifHP(){
+  if (!('Notification' in window)) return toast('HP/browser ini tidak mendukung notifikasi.', true);
+  const p = await Notification.requestPermission();
+  toast(p === 'granted' ? 'Notifikasi aktif di perangkat ini.' : 'Notifikasi ditolak. Aktifkan lewat pengaturan situs di browser.', p !== 'granted');
+  if (T.nama === 'NOTIF') drawNotif();
+}
+async function drawNotif(){
+  $('aNote').textContent = 'Pengaturan notifikasi berlaku untuk semua admin. Token bot disimpan di sheet Setting.';
+  $('aTable').innerHTML = '<div class="empty">Memuat…</div>';
+  let n; try { n = await A('notifGet'); } catch(e) { $('aTable').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const izinHP = !('Notification' in window) ? 'tidak didukung' : Notification.permission === 'granted' ? 'aktif' : Notification.permission === 'denied' ? 'diblokir' : 'belum aktif';
+  const cek = (id, v) => `<input type="checkbox" id="${id}" ${String(v) !== '0' ? 'checked' : ''} style="width:18px;height:18px;flex:none">`;
+  $('aTable').innerHTML = `<div class="frm">
+    <div class="fs"><h4>Notifikasi Telegram</h4><p>Pesan otomatis ke grup Telegram HRD, muncul walaupun aplikasi tertutup.</p>
+      <details style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:600;color:var(--acc)">Cara membuat bot (sekali saja)</summary>
+        <ol style="margin:8px 0 0 18px;line-height:1.75;font-size:13px;color:var(--ink2)">
+          <li>Di Telegram, cari <b>@BotFather</b> → kirim <b>/newbot</b> → beri nama (mis. <i>Absensi SWM Bot</i>) → salin <b>token</b> yang diberikan.</li>
+          <li>Buat grup Telegram HRD, lalu <b>tambahkan bot</b> tersebut ke grup.</li>
+          <li>Kirim pesan apa saja di grup (mis. <i>halo</i>).</li>
+          <li>Buka di browser: <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> → cari <code>"chat":{"id":-100…</code> → itulah <b>Chat ID</b> grup.</li>
+          <li>Isi token &amp; Chat ID di bawah → <b>Simpan</b> → <b>Kirim tes</b>.</li></ol></details>
+      <label class="fl">Token bot</label><input id="nTok" class="w" value="${esc(n.TELEGRAM_BOT_TOKEN)}" placeholder="123456789:AAH…" autocomplete="off">
+      <label class="fl">Chat ID grup HRD</label><input id="nChat" class="w" value="${esc(n.TELEGRAM_CHAT_ID)}" placeholder="-1001234567890">
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--mut)">Grup terpisah per PT (opsional)</summary>
+        <div class="row2" style="margin-top:6px"><div><label class="fl">Chat ID khusus SWM</label><input id="nSwm" class="w" value="${esc(n.TELEGRAM_CHAT_ID_SWM)}"></div><div><label class="fl">Chat ID khusus GAN</label><input id="nGan" class="w" value="${esc(n.TELEGRAM_CHAT_ID_GAN)}"></div></div></details>
+      <label class="fl">Kirim notifikasi untuk</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin:6px 0">${cek('nIz', n.NOTIF_IZIN)} Setiap pengajuan izin, sakit, cuti, izin keluar, pulang cepat &amp; dinas luar</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin:6px 0">${cek('nLb', n.NOTIF_LEMBUR_HARIAN)} Ringkasan lembur yang menunggu persetujuan, setiap hari pukul <input id="nJam" type="number" min="0" max="23" value="${esc(n.NOTIF_LEMBUR_JAM || 20)}" style="width:64px">:00</label>
+      <label class="fl">Alamat back office (dicantumkan di pesan)</label><input id="nUrl" class="w" value="${esc(n.URL_BACKOFFICE || location.href.split('?')[0])}">
+      <div class="act"><button class="btn g" id="nTes">Kirim tes</button><button class="btn t" id="nSave">Simpan</button></div>
+      ${n._trigger ? '' : '<p style="font-size:12px;color:var(--mut);margin-top:6px">Jadwal ringkasan lembur aktif setelah Simpan.</p>'}</div>
+    <div class="fs"><h4>Notifikasi di aplikasi ini</h4><p>Angka merah di menu &amp; ikon aplikasi, dan notifikasi HP selama aplikasi Back Office terbuka (diperiksa tiap 1 menit).</p>
+      <p style="font-size:13.5px">Status di perangkat ini: <b>${izinHP}</b></p>
+      <div class="act" style="justify-content:flex-start">${izinHP === 'belum aktif' ? '<button class="btn t" id="nHP">Aktifkan notifikasi di perangkat ini</button>' : ''}</div>
+      ${izinHP === 'diblokir' ? '<p style="font-size:12.5px;color:var(--bad)">Notifikasi diblokir browser. Buka pengaturan situs (ikon gembok di samping alamat) → Notifikasi → Izinkan.</p>' : ''}</div>
+  </div>`;
+  if ($('nHP')) $('nHP').onclick = izinNotifHP;
+  const data = () => ({TELEGRAM_BOT_TOKEN: $('nTok').value, TELEGRAM_CHAT_ID: $('nChat').value, TELEGRAM_CHAT_ID_SWM: $('nSwm').value, TELEGRAM_CHAT_ID_GAN: $('nGan').value,
+    NOTIF_IZIN: $('nIz').checked ? '1' : '0', NOTIF_LEMBUR_HARIAN: $('nLb').checked ? '1' : '0', NOTIF_LEMBUR_JAM: $('nJam').value, URL_BACKOFFICE: $('nUrl').value});
+  $('nSave').onclick = () => busy($('s-atur'), async () => { await A('notifSimpan', {data: data()}); toast('Pengaturan notifikasi tersimpan.'); drawNotif(); });
+  $('nTes').onclick = () => busy($('s-atur'), async () => { await A('notifSimpan', {data: data()}); await A('notifTes'); toast('Pesan tes terkirim. Cek grup Telegram.'); });
+}
 
 /* ---------- DASHBOARD ---------- */
 let D = null;
@@ -1425,9 +1497,10 @@ const ATUR = {
 };
 $('aTabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; [...$('aTabs').querySelectorAll('button[data-v]')].forEach(x => x.classList.toggle('on', x === b)); T.nama = b.dataset.v; loadAtur(); };
 async function loadAtur(){
-  const atr = T.nama === 'ATURAN' || T.nama === 'DATA';
+  const atr = T.nama === 'ATURAN' || T.nama === 'DATA' || T.nama === 'NOTIF';
   $('aAdd').classList.toggle('hide', atr || !ALLX()); $('aSave').classList.toggle('hide', atr || !ALLX());
   if (T.nama === 'DATA') return drawData();
+  if (T.nama === 'NOTIF') return drawNotif();
   if (atr) return loadAturan();
   await busy($('s-atur'), async () => {
     const [r, kb] = await Promise.all([A('tabelGet', {nama: T.nama}), T.nama === 'Tungku' ? A('karyawanBorongan').catch(() => []) : Promise.resolve(null)]);

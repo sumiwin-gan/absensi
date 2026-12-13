@@ -1,13 +1,13 @@
 {
   "id": "absensi-swm",
-  "name": "Absensi SWM",
-  "short_name": "Absensi SWM",
+  "name": "HaloAbsen SWM",
+  "short_name": "HaloAbsen SWM",
   "description": "Absen, izin, cuti & dinas luar karyawan PT Sumi Win Mukti",
   "start_url": "absen?pt=SWM&app=1",
   "scope": "./absen",
   "display": "fullscreen",
-  "background_color": "#0f2238",
-  "theme_color": "#0f2238",
+  "background_color": "#ffffff",
+  "theme_color": "#2f6fe4",
   "icons": [
     {
       "src": "icon-swm-192.png",
