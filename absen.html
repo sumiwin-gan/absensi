@@ -521,10 +521,10 @@ async function cekDinas(){
 function hasil(r){
   let h = '';
   if (r.jenis === 'MASUK') h = `<div class="res ok"><div class="ic">✓</div><h3>ABSEN MASUK BERHASIL</h3><div class="jam">${esc(r.jam)}</div>
-     <p>${esc(r.nama)}</p><p>${esc(r.shift)} · ${esc(r.jadwal)}</p>${r.telat>0?`<p style="margin-top:10px"><span class="badge b-warn">Terlambat ${r.telat} menit</span></p>`:'<p style="margin-top:10px"><span class="badge b-ok">Tepat waktu</span></p>'}</div>`;
+     <p>${esc(r.nama)}</p><p>${esc(r.shift)} · ${esc(r.jadwal)}</p>${r.libur ? '<p style="margin-top:10px"><span class="badge b-blue">Hari libur · seluruh jam kerja dihitung lembur</span></p>' : r.telat>0?`<p style="margin-top:10px"><span class="badge b-warn">Terlambat ${r.telat} menit</span></p>`:'<p style="margin-top:10px"><span class="badge b-ok">Tepat waktu</span></p>'}</div>`;
   else if (r.jenis === 'PULANG') h = `<div class="res pl"><div class="ic">✓</div><h3>ABSEN PULANG BERHASIL</h3><div class="jam">${esc(r.jam)}</div>
      <p>${esc(r.nama)}</p><p>Masuk ${esc(r.masuk)} · Jadwal ${esc(r.jadwal)}</p>
-     ${r.lembur>0?`<p style="margin-top:10px"><span class="badge b-blue">Lembur ${(r.lembur/60).toLocaleString('id-ID')} jam · menunggu persetujuan</span></p>`:''}
+     ${r.lembur>0?`<p style="margin-top:10px"><span class="badge b-blue">Lembur${r.libur ? ' hari libur' : ''} ${(r.lembur/60).toLocaleString('id-ID')} jam · menunggu konfirmasi</span></p>`:''}
      ${r.pulangCepat>0?`<p style="margin-top:10px"><span class="badge ${r.pcIzin ? 'b-blue' : 'b-warn'}">Pulang ${r.pulangCepat} menit lebih awal${r.pcIzin ? ' · diizinkan' : ' · tanpa izin'}</span></p>`:''}</div>`;
   else if (r.jenis === 'TOLAK_PC') h = `<div class="res kl"><div class="ic">⏰</div><h3>BELUM JAM PULANG</h3><div class="jam" style="font-size:34px">Jadwal ${esc(r.jadwal)}</div><p>${esc(r.pesan)}</p>
      ${r.menunggu ? '<p style="margin-top:10px"><span class="badge b-mut">Izin pulang cepat Anda masih menunggu persetujuan</span></p>' : r.izinJam ? '' : '<button class="btn out" id="pcAju">Ajukan izin pulang cepat</button>'}</div>`;
@@ -631,7 +631,7 @@ function isiBeranda(r){
   $('tJadwal').textContent = h ? h.jm + ' – ' + h.jp + ' WIB' : '—'; $('tJadwal').classList.remove('sk');
   $('tHari').textContent = HARI[d.getDay()]; $('tTgl').textContent = d.getDate() + ' ' + NBLN[d.getMonth()] + ' ' + d.getFullYear();
   const isi = (id, v, ket, cls) => { $(id).textContent = v || '--:--'; $(id).classList.toggle('kosong', !v); $(id + 'Ket').innerHTML = ket || ''; };
-  isi('tMasuk', h && h.masuk, h && h.masuk ? (h.telat > 0 ? `<span style="color:var(--warn)">Telat ${h.telat} menit</span>` : '<span style="color:var(--ok)">Tepat waktu</span>') : 'Belum absen');
+  isi('tMasuk', h && h.masuk, h && h.masuk ? (h.kerja === false ? '<span style="color:var(--blue)">Hari libur · lembur</span>' : h.telat > 0 ? `<span style="color:var(--warn)">Telat ${h.telat} menit</span>` : '<span style="color:var(--ok)">Tepat waktu</span>') : 'Belum absen');
   isi('tPulang', h && h.pulang, h && h.pulang ? 'Sudah pulang' : h && h.masuk ? 'Belum absen pulang' : '');
   const R = r.rekap, ik = R.izin + R.sakit;
   $('rkJudul').textContent = 'Rekap absensi ' + NBLN[Number(r.bulan.slice(5)) - 1];
