@@ -156,6 +156,27 @@ td small{color:var(--mut);font-size:12px}
 .hide{display:none!important}
 .loading{opacity:.55;pointer-events:none;transition:opacity .15s}
 #scrim,.hb{display:none}
+/* dashboard */
+#s-dash{--c1:#0d9488;--c2:#e8901f}
+.dsec{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:4px 2px 8px}
+.stat em{font-style:normal;font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.stat .bar{height:4px;border-radius:2px;background:var(--line2);margin-top:8px;overflow:hidden}.stat .bar i{display:block;height:100%;background:var(--c1);border-radius:2px}
+.dc{margin-bottom:16px;padding:16px 18px}
+.dch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dch h3{font-size:14.5px;font-weight:700}.dch p{font-size:12.5px;color:var(--mut);margin-top:2px}
+.lg{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.dgrid .dc{margin:0}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ax{font-size:11px;fill:var(--mut);font-variant-numeric:tabular-nums}.chart .gl{stroke:var(--line2);stroke-width:1}
+.chart .hit{fill:transparent;cursor:pointer}.chart .col.dim{opacity:.35}
+.tip{position:absolute;pointer-events:none;background:#0f172a;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;white-space:nowrap;z-index:4;box-shadow:0 8px 20px rgba(0,0,0,.2);transform:translate(-50%,-100%);margin-top:-8px}
+.tip b{font-weight:700}.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.hb-list{display:flex;flex-direction:column;gap:10px}
+.hbr{display:grid;grid-template-columns:minmax(90px,38%) 1fr 64px;gap:10px;align-items:center;font-size:13px}
+.hbr span{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbr span small{color:var(--mut)}
+.hbr .tr{height:12px;background:var(--line2);border-radius:4px;overflow:hidden}.hbr .tr i{display:block;height:100%;background:var(--c1);border-radius:0 4px 4px 0}
+.hbr b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.mini{width:100%;font-size:13px}.mini td,.mini th{padding:7px 4px;border-bottom:1px solid var(--line2)}.mini th{position:static;background:none;padding:6px 4px;font-size:11.5px}.mini td:first-child{min-width:0}.mini tr:last-child td{border:0}
 /* sub-menu di sidebar */
 aside nav>*{flex-shrink:0}
 aside .chev{margin-left:auto;width:16px;height:16px;transition:transform .18s;opacity:.7}
@@ -201,7 +222,7 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
   th{font-size:11.5px;padding:8px 10px}td{padding:8px 10px;font-size:13px}td:first-child{min-width:140px}
   .mb{place-items:end center;padding:0}.md{width:100%;max-height:92vh;border-radius:16px 16px 0 0}
   .mh{padding:14px 16px}.mbd{padding:12px 16px 16px}.mf{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}.mf .btn{flex:1}
-  .g2{grid-template-columns:1fr}
+  .g2{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}.dc{padding:14px}.hbr{grid-template-columns:minmax(80px,40%) 1fr 52px}
   .frm{grid-template-columns:1fr;padding:10px;gap:10px}.fs{padding:14px}
   .fr{grid-template-columns:1fr;gap:6px}
   .fs .row2,.cbx{grid-template-columns:1fr 1fr}
@@ -242,7 +263,8 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
     <div class="logo"><span class="mk-i"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div>Absensi &amp; Payroll<small>SWM · GAN</small></div></div>
     <nav>
       <div class="grp">Operasional</div>
-      <button class="nv on" data-s="harian"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Absensi harian</button>
+      <button class="nv" data-s="dash"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/></svg>Dashboard</button>
+      <button class="nv" data-s="harian"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Absensi harian</button>
       <button class="nv" data-s="izin"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Izin, cuti &amp; dinas<span class="n hide" id="nIzin"></span></button>
       <button class="nv" data-s="lembur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lembur</button>
       <button class="nv" data-s="rekap"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/></svg>Rekap bulanan</button>
@@ -261,7 +283,23 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
       <div class="tr"><select id="pt" class="hide"><option value="ALL">Semua PT</option><option>SWM</option><option>GAN</option></select></div></div>
 
     <!-- HARIAN -->
-    <section id="s-harian">
+    <section id="s-dash" class="hide">
+      <div class="toolbar"><span class="lbl">Bulan</span><input type="month" id="dBln"><button class="btn g" id="dLoad">Muat ulang</button><span class="grow"></span><span class="lbl" id="dUpd"></span></div>
+      <div class="dsec">Hari ini</div>
+      <div class="stats" id="dToday"></div>
+      <div class="dsec" id="dBlnTxt">Bulan ini</div>
+      <div class="stats" id="dMonth"></div>
+      <div class="card dc"><div class="dch"><div><h3>Kehadiran harian</h3><p id="dTrenSub">Jumlah karyawan yang absen masuk per hari</p></div>
+        <div class="lg"><span><i style="background:var(--c1)"></i>Tepat waktu</span><span><i style="background:var(--c2)"></i>Terlambat</span><button class="btn g s" id="dTbl">Lihat tabel</button></div></div>
+        <div id="dTren" class="chart"></div></div>
+      <div class="dgrid">
+        <div class="card dc"><div class="dch"><div><h3>Tingkat kehadiran per departemen</h3><p>Hari hadir dibanding hari kerja · terendah di atas</p></div></div><div id="dDept" class="hb-list"></div></div>
+        <div class="card dc"><div class="dch"><div><h3>Ketidakhadiran bulan ini</h3><p>Jumlah hari, semua karyawan</p></div></div><div id="dAbs" class="hb-list"></div></div>
+        <div class="card dc"><div class="dch"><div><h3>Paling sering terlambat</h3><p>10 teratas bulan ini</p></div></div><div id="dTelat"></div></div>
+        <div class="card dc"><div class="dch"><div><h3>Lembur terbanyak</h3><p>Jam lembur disetujui, 10 teratas</p></div></div><div id="dLembur"></div></div>
+      </div>
+    </section>
+    <section id="s-harian" class="hide">
       <div class="toolbar"><span class="lbl">Tanggal</span><input type="date" id="hTgl"><button class="btn g" id="hLoad">Muat ulang</button><span class="grow"></span><button class="btn t" id="hAdd">+ Input manual</button></div>
       <div class="stats" id="hStats"></div>
       <div class="card">
@@ -423,7 +461,8 @@ function boot(){
   $('navPay').classList.toggle('hide', S.scope !== 'PAY'); $('tabTungku').classList.toggle('hide', !ALLX()); $('tabTelat').classList.toggle('hide', !ALLX());
   $('pBln').value = today().slice(0,7); $('bTgl').value = today(); $('jBln').value = today().slice(0,7);
   const bln = today().slice(0,7); $('hTgl').value = today(); $('lBln').value = bln; $('rBln').value = bln;
-  go('harian');
+  $('dBln').value = today().slice(0, 7);
+  go('dash');
   setTimeout(() => { getKaryawan().catch(() => {}); getShift().catch(() => {}); }, 1500);
 }
 /* layar HP: bar pencarian/tombol di bawah tab supaya tidak ikut tergulir */
@@ -477,14 +516,90 @@ function go(s){
   document.querySelectorAll('aside button[data-s],aside [data-induk]').forEach(b => b.classList.toggle('on', (b.dataset.s || b.dataset.induk) === s));
   Object.keys(SUB).forEach(k => { $('sub-' + k).classList.toggle('buka', k === s); document.querySelector(`aside [data-induk=${k}]`).classList.toggle('buka', k === s); });
   document.querySelectorAll('main section').forEach(x => x.classList.toggle('hide', x.id !== 's-' + s));
-  const JT = {harian: ['Absensi harian', 'Kehadiran, keterlambatan, dan selfie per tanggal'], izin: ['Izin, cuti & dinas', 'Persetujuan izin, sakit, cuti, izin keluar, dan dinas luar'],
+  const JT = {dash: ['Dashboard', 'Ringkasan kehadiran hari ini dan bulan berjalan'], harian: ['Absensi harian', 'Kehadiran, keterlambatan, dan selfie per tanggal'], izin: ['Izin, cuti & dinas', 'Persetujuan izin, sakit, cuti, izin keluar, dan dinas luar'],
     lembur: ['Lembur', 'Persetujuan jam lembur dari data absensi'], rekap: ['Rekap bulanan', 'Ringkasan kehadiran per karyawan untuk satu bulan'],
     karyawan: ['Karyawan', 'Data induk karyawan SWM & GAN'], payroll: ['Payroll', 'Perhitungan gaji, BPJS, PPh 21, borongan, dan slip gaji'], atur: ['Pengaturan', 'Shift, pos QR, hari libur, potongan, dan parameter sistem']}[s];
   scrollTo(0, 0); $('title').textContent = JT[0]; $('subtitle').textContent = JT[1]; document.title = JT[0] + ' — Back Office Absensi';
   syncSub();
-  ({payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
+  ({dash: loadDash, payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
 }
 $('pt').onchange = () => { cache = {}; go(sec); };
+
+/* ---------- DASHBOARD ---------- */
+let D = null;
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0, PC = v => v.toLocaleString('id-ID') + '%';
+const NBLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+async function loadDash(){
+  await busy($('s-dash'), async () => {
+    const bln = $('dBln').value || today().slice(0, 7);
+    const [h, r, k] = await Promise.all([A('dashboard', {tanggal: today()}), A('ringkasan', {bulan: bln}), A('rekap', {bulan: bln})]);
+    D = {h, r, k}; drawDash();
+  });
+}
+function stat(lbl, val, cls, extra){ return `<div class="stat ${cls || ''}"><span>${lbl}</span><b>${val}</b>${extra || ''}</div>`; }
+function drawDash(){
+  const {h, r, k} = D, g = h.ringkas, bln = $('dBln').value;
+  $('dUpd').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
+  const pH = pct(g.hadir, g.aktif);
+  $('dToday').innerHTML = !h.hariKerja ? stat('Hari ini', 'Hari libur', '', `<em>${g.hadir} orang tetap absen</em>`) + stat('Izin menunggu', g.izinMenunggu, g.izinMenunggu ? 'w' : '') :
+    stat('Hadir', `${g.hadir}<em>dari ${g.aktif} · ${PC(pH)}</em>`, 'ok', `<div class="bar"><i style="width:${Math.min(100, pH)}%"></i></div>`)
+    + stat('Terlambat', `${g.telat}<em>${PC(pct(g.telat, g.hadir))} dari yang hadir</em>`, g.telat ? 'w' : '')
+    + stat('Belum hadir', g.belum, g.belum ? 'bad' : '') + stat('Izin / sakit / cuti / dinas', g.izin)
+    + stat('Sedang izin keluar', g.sedangKeluar) + stat('Menunggu persetujuan', `${g.izinMenunggu + r.lemburTunggu}<em>${g.izinMenunggu} izin · ${r.lemburTunggu} lembur</em>`, g.izinMenunggu + r.lemburTunggu ? 'w' : '');
+  const rows = k.rows, sHk = rows.reduce((a, x) => a + x.hk, 0), sHd = rows.reduce((a, x) => a + Math.min(x.hadir, x.hk || x.hadir), 0);
+  const tHadir = r.hari.reduce((a, x) => a + x.hadir, 0), tTelat = r.hari.reduce((a, x) => a + x.telat, 0);
+  const lemburJam = rows.reduce((a, x) => a + x.lemburJam, 0), tk = rows.reduce((a, x) => a + x.tanpaKet, 0);
+  const [y, m] = bln.split('-').map(Number);
+  $('dBlnTxt').textContent = NBLN[m - 1] + ' ' + y + (r.sampai < r.hari[r.hari.length - 1].tgl ? ' · sampai tanggal ' + Number(r.sampai.slice(8)) : '');
+  $('dMonth').innerHTML = stat('Tingkat kehadiran', PC(pct(sHd, sHk)), 'ok', `<div class="bar"><i style="width:${Math.min(100, pct(sHd, sHk))}%"></i></div>`)
+    + stat('Tepat waktu', PC(pct(tHadir - tTelat, tHadir)) + '<em>' + tTelat + 'x terlambat</em>')
+    + stat('Lembur disetujui', (Math.round(lemburJam * 10) / 10).toLocaleString('id-ID') + '<em>jam</em>')
+    + stat('Tanpa keterangan', tk + '<em>hari</em>', tk ? 'bad' : '');
+  drawTren();
+  // per departemen
+  const dp = {}; rows.forEach(x => { const key = ($('pt').value === 'ALL' ? x.pt + ' · ' : '') + (x.dept || 'Tanpa departemen'); const o = dp[key] || (dp[key] = {hk: 0, hd: 0, n: 0}); o.hk += x.hk; o.hd += Math.min(x.hadir, x.hk || x.hadir); o.n++; });
+  const dl = Object.entries(dp).map(([nm, o]) => ({nm, v: pct(o.hd, o.hk), n: o.n})).sort((a, b) => a.v - b.v).slice(0, 12);
+  $('dDept').innerHTML = dl.length ? dl.map(x => `<div class="hbr" title="${esc(x.nm)}: ${x.v}% (${x.n} orang)"><span>${esc(x.nm)} <small>· ${x.n}</small></span><div class="tr"><i style="width:${Math.min(100, x.v)}%"></i></div><b>${x.v.toLocaleString('id-ID')}%</b></div>`).join('') : '<div class="empty">Belum ada data.</div>';
+  const ab = [['Izin', 'izin'], ['Sakit', 'sakit'], ['Cuti', 'cuti'], ['Dinas luar', 'dinas'], ['Tanpa keterangan', 'tanpaKet']].map(([nm, f]) => ({nm, v: rows.reduce((a, x) => a + (x[f] || 0), 0)}));
+  const mx = Math.max(1, ...ab.map(x => x.v));
+  $('dAbs').innerHTML = ab.map(x => `<div class="hbr"><span>${x.nm}</span><div class="tr"><i style="width:${x.v / mx * 100}%;${x.nm === 'Tanpa keterangan' ? 'background:var(--bad)' : ''}"></i></div><b>${x.v} hari</b></div>`).join('');
+  const top = (arr, cols, empty) => arr.length ? `<table class="mini"><thead><tr>${cols.map(c => `<th class="${c[2] || ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${arr.map(x => `<tr>${cols.map(c => `<td class="${c[2] || ''}">${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="empty">${empty}</div>`;
+  const nm = x => `<b>${esc(x.nama)}</b><br><small>${esc(x.id)} · ${esc(x.dept || '')}</small>`;
+  $('dTelat').innerHTML = top(rows.filter(x => x.telatX).sort((a, b) => b.telatX - a.telatX || b.telatM - a.telatM).slice(0, 10), [['Karyawan', nm], ['Kali', x => x.telatX, 'num'], ['Total', x => x.telatM + ' mnt', 'num']], 'Tidak ada yang terlambat bulan ini.');
+  $('dLembur').innerHTML = top(rows.filter(x => x.lemburJam > 0).sort((a, b) => b.lemburJam - a.lemburJam).slice(0, 10), [['Karyawan', nm], ['Jam', x => (Math.round(x.lemburJam * 10) / 10).toLocaleString('id-ID'), 'num']], 'Belum ada lembur disetujui bulan ini.');
+}
+function drawTren(){
+  const el = $('dTren'), hr = D.r.hari, W = Math.max(320, el.clientWidth || 800), H = W < 600 ? 200 : 240, L = 34, B = 26, T = 10;
+  const mx = Math.max(4, ...hr.map(x => x.hadir)), step = Math.pow(10, Math.floor(Math.log10(mx))) * (mx / Math.pow(10, Math.floor(Math.log10(mx))) > 5 ? 2 : mx / Math.pow(10, Math.floor(Math.log10(mx))) > 2 ? 1 : .5);
+  const top = Math.ceil(mx / step) * step, ys = v => T + (H - T - B) * (1 - v / top), cw = (W - L) / hr.length, bw = Math.max(3, Math.min(22, cw - (W < 600 ? 2 : 6)));
+  let g = '';
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="gl" x1="${L}" x2="${W}" y1="${ys(v)}" y2="${ys(v)}"/><text class="ax" x="${L - 6}" y="${ys(v) + 4}" text-anchor="end">${Math.round(v)}</text>`;
+  const lblEvery = W < 600 ? 5 : cw < 26 ? 2 : 1;
+  hr.forEach((d, i) => {
+    const x = L + i * cw + (cw - bw) / 2, n = Number(d.tgl.slice(8)), ok = d.hadir - d.telat, r = Math.min(4, bw / 2);
+    if ((n - 1) % lblEvery === 0 || n === hr.length) g += `<text class="ax" x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" ${d.kerja ? '' : 'style="fill:var(--mut2)"'}>${n}</text>`;
+    if (!d.kerja && !d.hadir) { if (d.lalu) g += `<rect x="${x}" y="${ys(0) - 3}" width="${bw}" height="3" rx="1.5" fill="var(--line)"/>`; }
+    else if (d.hadir) {
+      const yOk = ys(ok), yAll = ys(d.hadir), base = ys(0);
+      // terlambat di atas (ujung membulat), tepat waktu di bawah, celah 2px
+      if (d.telat) g += `<path class="col" d="M${x},${Math.min(yOk - 2, base)} V${yAll + r} Q${x},${yAll} ${x + r},${yAll} H${x + bw - r} Q${x + bw},${yAll} ${x + bw},${yAll + r} V${Math.min(yOk - 2, base)} Z" fill="var(--c2)"/>`;
+      if (ok) { const yy = yOk, rr = d.telat ? 0 : r; g += `<path class="col" d="M${x},${base} V${yy + rr} Q${x},${yy} ${x + rr},${yy} H${x + bw - rr} Q${x + bw},${yy} ${x + bw},${yy + rr} V${base} Z" fill="var(--c1)"/>`; }
+    }
+    g += `<rect class="hit" data-i="${i}" x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik kehadiran harian">${g}</svg><div class="tip hide"></div>`;
+  const tip = el.querySelector('.tip'), HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const tunjuk = e => { const t = e.target.closest('.hit'); if (!t) return tip.classList.add('hide');
+    const d = hr[+t.dataset.i], dd = new Date(d.tgl + 'T12:00:00'), bx = el.getBoundingClientRect(), sx = bx.width / W;
+    tip.innerHTML = `<b>${HARI[dd.getDay()]}, ${Number(d.tgl.slice(8))} ${NBLN[dd.getMonth()]}</b>${d.ket ? ' · ' + esc(d.ket) : !d.kerja ? ' · libur' : ''}<br>` + (d.lalu ? `<i style="background:var(--c1)"></i>Tepat waktu: <b>${d.hadir - d.telat}</b><br><i style="background:var(--c2)"></i>Terlambat: <b>${d.telat}</b><br>Total hadir: <b>${d.hadir}</b>` + (d.lembur ? ` · lembur ${(Math.round(d.lembur / 6) / 10).toLocaleString('id-ID')} jam` : '') : 'Belum terjadi');
+    const xm = (+t.getAttribute('x') + cw / 2) * sx; tip.style.left = Math.max(80, Math.min(bx.width - 80, xm)) + 'px'; tip.style.top = (ys(Math.max(d.hadir, top * .35)) * sx) + 'px'; tip.classList.remove('hide');
+    el.querySelectorAll('.hit').forEach(h => h.style.fill = h === t ? 'rgba(15,23,42,.04)' : ''); };
+  el.onmousemove = tunjuk; el.onclick = tunjuk; el.onmouseleave = () => { tip.classList.add('hide'); el.querySelectorAll('.hit').forEach(h => h.style.fill = ''); };
+}
+$('dLoad').onclick = () => { segarkan(); loadDash(); };
+$('dBln').onchange = loadDash;
+$('dTbl').onclick = () => modal('Kehadiran harian — tabel', table([{h: 'Tanggal', f: d => `<b>${d.tgl}</b>${d.kerja ? '' : ' <span class="bd b-m">' + esc(d.ket || 'libur') + '</span>'}`}, {h: 'Hadir', f: d => d.hadir, c: 'num'}, {h: 'Tepat waktu', f: d => d.hadir - d.telat, c: 'num'}, {h: 'Terlambat', f: d => d.telat, c: 'num'}, {h: 'Lembur (jam)', f: d => Math.round(d.lembur / 6) / 10, c: 'num'}], D.r.hari.filter(d => d.lalu)));
+let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (sec === 'dash' && D) drawTren(); }, 150); });
 
 /* ---------- HARIAN ---------- */
 let H = null, hView = 'hadir';
