@@ -198,6 +198,10 @@ nav .fab{color:var(--ink2)}
         <div class="p"><small>Pulang</small><b id="tPulang" class="kosong">--:--</b><em id="tPulangKet"></em></div></div>
     </div>
 
+    <div class="card hide" id="boxPasang">
+      <b id="pasangJudul">📲 Pasang aplikasi di HP ini</b>
+      <p class="muted" style="font-size:13px;margin:4px 0 12px" id="pasangTxt">Supaya tampil layar penuh, tombol kembali lancar, dan bisa dibuka dari ikon di layar HP tanpa mencari link lagi.</p>
+      <button class="btn" id="btnPasang">Pasang aplikasi</button></div>
     <div class="card hide" id="vScan">
       <button class="btn big" id="btnScan"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>SCAN QR ABSEN</button>
       <p class="muted" style="text-align:center;margin-top:8px;font-size:12.5px">Scan QR di tablet pos/gerbang untuk absen masuk &amp; pulang</p>
@@ -278,10 +282,7 @@ nav .fab{color:var(--ink2)}
   <section id="tAkun" class="hide">
     <div class="card prof"><div class="avatar" id="aAv"></div><b id="aNm"></b><span class="muted" id="aInf"></span></div>
     <div class="card"><dl class="kv" id="aKv"></dl></div>
-    <div class="card hide" id="boxPasang">
-      <b id="pasangJudul">📲 Pasang aplikasi Absensi di HP ini</b>
-      <p class="muted" style="font-size:13px;margin:4px 0 12px" id="pasangTxt">Muncul ikon di layar HP, buka kapan saja untuk absen, izin &amp; cuti — tanpa mencari link lagi.</p>
-      <button class="btn" id="btnPasang">Pasang aplikasi</button></div>
+
     <div class="card"><h2>Keamanan absen</h2><p class="muted" style="font-size:13px;line-height:1.55">Jam absen dicatat dari <b>jam server</b> saat data diterima, bukan jam HP. QR di pos berganti tiap 30 detik, dan setiap absen wajib selfie 1 orang beserta lokasi.</p></div>
     <button class="btn ghost" id="ganti2">Ganti nama / bukan saya</button>
   </section>
@@ -782,13 +783,7 @@ document.querySelector('nav').onclick = e => {
   });
 })();
 
-// --- layar penuh otomatis (Android). Di aplikasi terpasang sudah layar penuh lewat manifest.
-(function(){
-  const bisa = document.documentElement.requestFullscreen && !/iPhone|iPad|iPod/i.test(navigator.userAgent) && matchMedia('(pointer:coarse)').matches;
-  if (!bisa) return;
-  const penuh = () => { if (!document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches) document.documentElement.requestFullscreen({navigationUI: 'hide'}).catch(() => {}); };
-  addEventListener('pointerup', penuh, {passive: true});
-})();
+
 </script>
 </body>
 </html>
