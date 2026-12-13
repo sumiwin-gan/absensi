@@ -15,6 +15,21 @@ if (/\/$/.test(location.pathname) && location.protocol.startsWith('http')) locat
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
+<script>/* coba ulang otomatis saat server Google sedang ramai (banyak karyawan absen bersamaan) */
+(function(){ const asli = window.api; if (!asli) return;
+  window.api = async function(action, data){
+    for (let i = 0; ; i++) {
+      try { return await asli(action, data); }
+      catch (e) {
+        const m = String((e && e.message) || e);
+        const ramai = /SIBUK|too many|simultan|Service invoked|Terlalu banyak|Rate Limit|Lock|kunci/i.test(m);         // pasti belum diproses
+        const putus = /Unexpected token|JSON|Failed to fetch|NetworkError|Load failed|network/i.test(m);             // respons tidak terbaca
+        if (i >= 3 || !(ramai || (putus && action !== 'izinAjukan'))) throw (ramai || putus) ? new Error('Server sedang ramai atau koneksi putus. Coba lagi dalam beberapa detik.') : e;
+        await new Promise(r => setTimeout(r, 1000 * (i + 1) + Math.random() * 1000));
+      }
+    }
+  };
+})();</script>
 <style>
 :root{--brand:#0f2238;--brand2:#17324f;--acc:#0d9488;--acc2:#0f766e;--acc-bg:#e6f6f4;--ink:#0f172a;--ink2:#334155;--mut:#64748b;--mut2:#94a3b8;
   --line:#e3e7ed;--line2:#eef1f5;--bg:#f4f6f9;--panel:#fff;--ok:#15803d;--warn:#c2410c;--bad:#dc2626;--h:38px;--r:8px;

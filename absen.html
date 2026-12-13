@@ -21,6 +21,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script>/* coba ulang otomatis saat server Google sedang ramai (banyak karyawan absen bersamaan) */
+(function(){ const asli = window.api; if (!asli) return;
+  window.api = async function(action, data){
+    for (let i = 0; ; i++) {
+      try { return await asli(action, data); }
+      catch (e) {
+        const m = String((e && e.message) || e);
+        const ramai = /SIBUK|too many|simultan|Service invoked|Terlalu banyak|Rate Limit|Lock|kunci/i.test(m);         // pasti belum diproses
+        const putus = /Unexpected token|JSON|Failed to fetch|NetworkError|Load failed|network/i.test(m);             // respons tidak terbaca
+        if (i >= 3 || !(ramai || (putus && action !== 'izinAjukan'))) throw (ramai || putus) ? new Error('Server sedang ramai atau koneksi putus. Coba lagi dalam beberapa detik.') : e;
+        await new Promise(r => setTimeout(r, 1000 * (i + 1) + Math.random() * 1000));
+      }
+    }
+  };
+})();</script>
 <style>
 :root{--navy:#0f2238;--blue:#1f5fd8;--blue2:#0c3a9c;--teal:#14b8a6;--ink:#0f172a;--ink2:#334155;--mut:#64748b;--line:#e5e9f0;--bg:#f2f5fa;--ok:#16a34a;--warn:#ea580c;--bad:#dc2626;--vio:#7c3aed;--sky:#0ea5e9}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}

@@ -7,6 +7,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
+<script>/* coba ulang otomatis saat server Google sedang ramai (banyak karyawan absen bersamaan) */
+(function(){ const asli = window.api; if (!asli) return;
+  window.api = async function(action, data){
+    for (let i = 0; ; i++) {
+      try { return await asli(action, data); }
+      catch (e) {
+        const m = String((e && e.message) || e);
+        const ramai = /SIBUK|too many|simultan|Service invoked|Terlalu banyak|Rate Limit|Lock|kunci/i.test(m);         // pasti belum diproses
+        const putus = /Unexpected token|JSON|Failed to fetch|NetworkError|Load failed|network/i.test(m);             // respons tidak terbaca
+        if (i >= 3 || !(ramai || (putus && action !== 'izinAjukan'))) throw (ramai || putus) ? new Error('Server sedang ramai atau koneksi putus. Coba lagi dalam beberapa detik.') : e;
+        await new Promise(r => setTimeout(r, 1000 * (i + 1) + Math.random() * 1000));
+      }
+    }
+  };
+})();</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0f2238;color:#fff;height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center}
