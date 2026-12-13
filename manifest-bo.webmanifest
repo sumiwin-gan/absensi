@@ -1,0 +1,25 @@
+{
+  "id": "backoffice-absensi",
+  "name": "Back Office Absensi SWM · GAN",
+  "short_name": "HRD Absensi",
+  "description": "Back office absensi, izin, lembur & payroll PT Sumi Win Mukti dan PT Garuda Aluminium Nusantara",
+  "start_url": "index.html?app=1",
+  "scope": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f2238",
+  "theme_color": "#0f2238",
+  "icons": [
+    {
+      "src": "icon-bo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-bo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

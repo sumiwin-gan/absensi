@@ -4,7 +4,7 @@
   "short_name": "Absensi SWM",
   "description": "Absen, izin, cuti & dinas luar karyawan PT Sumi Win Mukti",
   "start_url": "absen?pt=SWM&app=1",
-  "scope": "./",
+  "scope": "./absen",
   "display": "fullscreen",
   "background_color": "#0f2238",
   "theme_color": "#0f2238",

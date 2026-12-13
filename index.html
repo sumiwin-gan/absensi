@@ -2,8 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* aplikasi Back Office terpasang di alamat .../index.html (terpisah dari aplikasi absen karyawan) */
+if (/\/$/.test(location.pathname) && location.protocol.startsWith('http')) location.replace('index.html' + location.search + location.hash);</script>
 <title>Back Office Absensi — SWM · GAN</title>
+<link rel="manifest" href="manifest-bo.webmanifest">
+<meta name="theme-color" content="#0f2238">
+<link rel="icon" href="icon-bo-192.png"><link rel="apple-touch-icon" href="icon-bo-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HRD Absensi"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -254,6 +261,7 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
     <input type="password" id="pin" placeholder="••••••" inputmode="numeric" autocomplete="current-password">
     <button class="btn t" id="bLogin">Masuk</button>
     <p id="lErr" style="color:var(--bad);margin:12px 0 0;font-size:13px"></p>
+    <button type="button" class="btn g hide pasangBO" style="width:100%;margin-top:14px">📲 Pasang aplikasi Back Office di HP ini</button>
   </form></div>
 </div>
 
@@ -273,6 +281,8 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
       <div class="grp" id="grpPay">Keuangan</div>
       <button class="nv hide" data-s="payroll" id="navPay"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v.01M18 15.5v.01"/></svg>Payroll</button>
       <div class="grp">Sistem</div>
+      <button class="nv" id="navAbsen"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Absen saya</button>
+      <button class="nv hide pasangBO"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/></svg>Pasang aplikasi</button>
       <button class="nv" data-s="atur"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Pengaturan</button>
     </nav>
     <div class="usr"><span class="av" id="uAv">?</span><div><b id="uNm">—</b><small id="scopeTxt"></small></div>
@@ -524,6 +534,21 @@ function go(s){
   ({dash: loadDash, payroll: loadPay, harian: loadHarian, izin: loadIzin, lembur: loadLembur, rekap: () => {}, karyawan: loadKaryawan, atur: loadAtur})[s]();
 }
 $('pt').onchange = () => { cache = {}; go(sec); };
+
+/* ---------- APLIKASI (PWA) ---------- */
+let promptPasang = null;
+const sudahApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+function tombolPasang(){ document.querySelectorAll('.pasangBO').forEach(b => b.classList.toggle('hide', sudahApp() || !(promptPasang || isIOS))); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; tombolPasang(); });
+addEventListener('appinstalled', () => { promptPasang = null; tombolPasang(); toast('Aplikasi Back Office terpasang. Buka dari ikon "HRD Absensi" di layar HP.'); });
+document.querySelectorAll('.pasangBO').forEach(b => b.onclick = async () => {
+  if (promptPasang) { promptPasang.prompt(); await promptPasang.userChoice.catch(() => {}); promptPasang = null; return tombolPasang(); }
+  modal('Pasang di iPhone', '<ol style="margin-left:18px;line-height:1.9"><li>Buka halaman ini di <b>Safari</b></li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas)</li><li>Pilih <b>Tambah ke Layar Utama</b></li><li>Ketuk <b>Tambah</b></li></ol>');
+});
+tombolPasang();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+$('navAbsen').onclick = () => { const pt = S.scope === 'GAN' ? 'GAN' : 'SWM'; open('absen?pt=' + pt, '_blank'); };
 
 /* ---------- DASHBOARD ---------- */
 let D = null;
