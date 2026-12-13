@@ -730,7 +730,7 @@ setPT(me ? me.pt : window.APP_PT);
 
 // --- pasang aplikasi (PWA)
 let promptPasang = null;
-const sudahApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const sudahApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
 const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 function tampilPasang(){
   if (sudahApp()) return $('boxPasang').classList.add('hide');
@@ -762,6 +762,32 @@ document.querySelector('nav').onclick = e => {
   }
   if (me && posInfo && posInfo.pt !== 'ALL' && posInfo.pt !== me.pt) toast('Pos ini untuk karyawan ' + posInfo.pt + '.');
   render();
+})();
+
+// --- tombol KEMBALI (back) HP: tutup jendela / kembali ke Beranda, bukan langsung keluar aplikasi
+(function(){
+  let terakhir = 0;
+  const jaga = () => history.pushState({jaga: 1}, '', location.href);
+  history.replaceState({dasar: 1}, '', location.href); jaga();
+  const terlihat = id => { const e = $(id); return e && !e.classList.contains('hide'); };
+  addEventListener('popstate', () => {
+    if (terlihat('cam')) { $('camX').click(); return jaga(); }
+    if (terlihat('pindai')) { $('pX').click(); return jaga(); }
+    if (terlihat('surat')) { $('suratX').click(); return jaga(); }
+    if (terlihat('vConfirm')) { $('cTidak').click(); return jaga(); }
+    if (me && tab !== 'tAbsen') { tab = 'tAbsen'; render(); return jaga(); }
+    if (scrollY > 200) { scrollTo({top: 0, behavior: 'smooth'}); return jaga(); }
+    if (Date.now() - terakhir < 2000) return history.back();   // keluar aplikasi
+    terakhir = Date.now(); toast('Tekan kembali sekali lagi untuk keluar'); jaga();
+  });
+})();
+
+// --- layar penuh otomatis (Android). Di aplikasi terpasang sudah layar penuh lewat manifest.
+(function(){
+  const bisa = document.documentElement.requestFullscreen && !/iPhone|iPad|iPod/i.test(navigator.userAgent) && matchMedia('(pointer:coarse)').matches;
+  if (!bisa) return;
+  const penuh = () => { if (!document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches) document.documentElement.requestFullscreen({navigationUI: 'hide'}).catch(() => {}); };
+  addEventListener('pointerup', penuh, {passive: true});
 })();
 </script>
 </body>
