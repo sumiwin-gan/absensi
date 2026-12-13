@@ -370,7 +370,7 @@ function render(){
     $('vScan').classList.toggle('hide', !!bisa || !$('vRes').classList.contains('hide'));
     if (!bisa) cekDinas();
     $('vReady').classList.toggle('hide', !bisa || !$('vRes').classList.contains('hide'));
-    if (bisa) { cekKeluar(); if (posInfo && posInfo.gps) siapkanGPS(); if (posInfo && posInfo.selfie) siapkanWajah().catch(() => {}); }
+    if (bisa) { cekKeluar(); if (posInfo && posInfo.gps) siapkanGPS(); if (posInfo && posInfo.selfie) siapkanPengenal().catch(() => {}); }
   }
   if (tab === 'tAbsen') loadBulan(bulanIni());
   if (tab === 'tIzin') { $('izWho').textContent = me.nama + ' · ' + me.id; loadRiwayat(); infoCuti(); }
@@ -432,10 +432,25 @@ function siapkanWajah(){
   }).catch(e => { faSiap = null; throw e; });
   return faSiap;
 }
+// pengenal wajah (sidik wajah 128 angka) untuk dicocokkan dengan wajah terdaftar — dimuat di latar belakang
+let pkSiap = null, WAJAH = null;
+function siapkanPengenal(){
+  if (!pkSiap) pkSiap = siapkanWajah().then(() => Promise.all([faceapi.nets.faceLandmark68Net.loadFromUri(FA + 'model'), faceapi.nets.faceRecognitionNet.loadFromUri(FA + 'model')]))
+    .catch(e => { pkSiap = null; throw e; });
+  return pkSiap;
+}
+async function sidikWajah(el){
+  try {
+    await Promise.race([siapkanPengenal(), new Promise((_, x) => setTimeout(() => x(new Error('lama')), 15000))]);
+    const d = await faceapi.detectSingleFace(el, new faceapi.TinyFaceDetectorOptions({inputSize: 416, scoreThreshold: 0.5})).withFaceLandmarks().withFaceDescriptor();
+    return d ? Array.from(d.descriptor).map(x => Math.round(x * 10000) / 10000) : null;
+  } catch (e) { return null; }
+}
 const hitungWajah = async el => (await faceapi.detectAllFaces(el, new faceapi.TinyFaceDetectorOptions({inputSize: 320, scoreThreshold: 0.5}))).length;
 function ambilSelfie(info){
   return new Promise(async (selesai, gagal) => {
     const cam = $('cam'), vid = $('vid'); let stream = null, jalan = true, satu = 0;
+    WAJAH = null; siapkanPengenal().catch(() => {});
     const tutup = () => { jalan = false; if (stream) stream.getTracks().forEach(t => t.stop()); cam.classList.add('hide'); };
     $('camT').textContent = 'Menyiapkan kamera…'; $('camS').textContent = 'Menyiapkan kamera…'; $('camS').className = 'st'; $('camOk').disabled = true; $('ring').className = 'ring';
     cam.classList.remove('hide');
@@ -467,6 +482,8 @@ function ambilSelfie(info){
       g.drawImage(vid, (W - vw * r) / 2, (H - vh * r) / 2, vw * r, vh * r);
       const n = await hitungWajah(c);
       if (n !== 1) { $('camS').className = 'st s-bad'; $('camS').textContent = n > 1 ? '✕ Ada ' + n + ' wajah di foto. Ulangi, hanya 1 orang.' : '✕ Wajah tidak jelas. Ulangi.'; satu = 0; return; }
+      jalan = false; $('camS').className = 'st'; $('camS').textContent = 'Mencocokkan wajah…';
+      WAJAH = await sidikWajah(c);
       const d = new Date(), pad = x => String(x).padStart(2, '0');
       const baris = [info.nama + ' · ' + info.id, pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + d.toLocaleTimeString('id-ID', {hour12: false}).replace(/\./g, ':') + ' · ' + (info.pos || ''),
         info.gps ? info.gps.lat.toFixed(6) + ', ' + info.gps.lng.toFixed(6) + ' (±' + Math.round(info.gps.acc) + ' m)' : 'Lokasi tidak tersedia'];
@@ -515,8 +532,8 @@ async function doAbsen(b, dinas){
     }
     if (!info || info.selfie) { b.innerHTML = '<span class="spin"></span>Membuka kamera…'; foto = await ambilSelfie({nama: me.nama, id: me.id, pos: dinas ? 'Dinas luar' : (posInfo ? posInfo.nama : POS), gps: g}); }
     b.innerHTML = '<span class="spin"></span>Menyimpan absen & foto…';
-    KIRIM_TERAKHIR = dinas ? {id: me.id, dinas: true, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto}
-      : {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto};
+    KIRIM_TERAKHIR = dinas ? {id: me.id, dinas: true, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto, wajah: WAJAH}
+      : {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto, wajah: WAJAH};
     const r = await api('absen', Object.assign({}, KIRIM_TERAKHIR, {jamHP: Date.now()}));
     hasil(r);
   } catch(e) {
@@ -532,7 +549,7 @@ async function cekDinas(){
   try { dinasInfo = await api('dinasHariIni', {id: me.id}); } catch(e) { dinasInfo = null; }
   if (!dinasInfo) return;
   $('dinasTxt').textContent = 'Dinas luar disetujui: ' + dinasInfo.tujuan + ' (' + dinasInfo.mulai + (dinasInfo.selesai !== dinasInfo.mulai ? ' s/d ' + dinasInfo.selesai : '') + ')';
-  $('boxDinas').classList.remove('hide'); siapkanGPS(); siapkanWajah().catch(() => {});
+  $('boxDinas').classList.remove('hide'); siapkanGPS(); siapkanPengenal().catch(() => {});
 }
 function hasil(r){
   let h = '';
@@ -558,6 +575,7 @@ function hasil(r){
   if ($('pcLanjut')) $('pcLanjut').onclick = async () => { const b = $('pcLanjut'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Menyimpan…';
     try { hasil(await api('absen', Object.assign({}, KIRIM_TERAKHIR, {paksa: true, jamHP: Date.now()}))); } catch (e) { hasil({jenis: 'ERR', pesan: e.message}); } };
   if (r.jenis === 'MASUK' || r.jenis === 'PULANG') loadBulan(bulanIni());
+  if (r.wajahBaru) toast('Wajah Anda sudah terdaftar. Absen berikutnya akan dicocokkan dengan wajah ini.');
   $('vRes').scrollIntoView({behavior: 'smooth', block: 'center'});
   if (r.jenis === 'ERR' && /kedaluwarsa/i.test(r.pesan)) TOKEN = '';
   if (navigator.vibrate) navigator.vibrate(r.jenis === 'ERR' ? [80,60,80] : 120);
