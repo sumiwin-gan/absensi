@@ -748,12 +748,13 @@ let L = [];
 async function loadLembur(){
   await busy($('s-lembur'), async () => {
     L = await A('lemburList', {bulan: $('lBln').value, status: $('lSt').value});
-    const tot = L.reduce((a, r) => a + r.lembur, 0);
+    const tot = L.reduce((a, r) => a + (+r.lembur || 0), 0);
     $('lTable').innerHTML = table([
-      {h:'<input type="checkbox" id="lAll">', f:r => `<input type="checkbox" class="lc" value="${esc(r.id)}">`},
+      {h:'<input type="checkbox" id="lAll">', f:r => r.lembur > 0 ? `<input type="checkbox" class="lc" value="${esc(r.id)}">` : ''},
       {h:'Tanggal', f:r => esc(r.tgl)}, {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)} · ${esc(r.dept)}</small>`},
       {h:'Shift', f:r => `${esc(r.shift)} <small>${jamOf(r.jm)}–${jamOf(r.jp)}</small>`}, {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl)}, {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl)},
-      {h:'Lembur', c:'num', f:r => `<b>${fJ(r.lembur)} jam</b>${/hari libur/i.test(r.cat || '') ? '<br><span class="bd b-b">Hari libur</span>' : ''}`}, {h:'Status', f:r => `<span class="bd ${stB(r.ls)}">${esc(r.ls)}</span>`}
+      {h:'Lembur', c:'num', f:r => (r.lembur > 0 ? `<b>${fJ(r.lembur)} jam</b>` : `<small>${r.pulang ? 'kurang dari 1 blok' : 'masih bekerja'}</small>`) + (/hari libur/i.test(r.cat || '') ? '<br><span class="bd b-b">Hari libur</span>' : '')},
+      {h:'Status', f:r => r.lembur > 0 ? `<span class="bd ${stB(r.ls)}">${esc(r.ls)}</span>` : `<span class="bd b-m">${r.pulang ? 'Tidak dihitung' : 'Belum absen pulang'}</span>`}
     ], L, 'Tidak ada lembur.') + (L.length ? `<div class="note">${L.length} data · total ${fJ(tot)} jam</div>` : '');
     const all = $('lAll'); if (all) all.onchange = () => document.querySelectorAll('.lc').forEach(c => c.checked = all.checked);
   });
