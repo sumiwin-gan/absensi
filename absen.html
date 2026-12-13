@@ -623,7 +623,7 @@ function isiBeranda(r){
   $('rk').innerHTML = `<div><small>Hadir</small><b>${R.hadir}<em>hari</em></b><i style="background:var(--ok)"></i></div>
     <div><small>Terlambat</small><b>${R.telat}<em>kali</em></b><i style="background:var(--warn)"></i></div>
     <div><small>Izin/Sakit</small><b>${ik}<em>hari</em></b><i style="background:var(--blue)"></i></div>
-    <div><small>Sisa cuti</small><b>${r.cuti.sisa}<em>hari</em></b><i style="background:var(--vio)"></i></div>`;
+    <div><small>Sisa cuti</small><b>${r.cuti.jatah ? r.cuti.sisa + '<em>hari</em>' : '<em style="margin:0">' + (r.cuti.mulaiHak || /berlaku/.test(r.cuti.ket) ? 'belum ada' : 'tidak ada') + '</em>'}</b><i style="background:var(--vio)"></i></div>`;
   $('bellN').textContent = r.menunggu; $('bellN').classList.toggle('hide', !r.menunggu);
   const last = r.hari.filter(x => x.masuk).slice(-3).reverse();
   $('lastList').innerHTML = last.length ? last.map(baris).join('') : '<p class="muted">Belum ada absen bulan ini.</p>';
@@ -645,7 +645,7 @@ function isiRiwayat(r){
   $('cal').innerHTML = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x => `<div class="hn">${x}</div>`).join('') + '<div></div>'.repeat(off)
     + r.hari.map(x => `<div class="d ${x.st}${x.tgl === today ? ' today' : ''}" data-t="${x.tgl}" title="${esc((ST[x.st] || [''])[0])}">${Number(x.tgl.slice(8))}</div>`).join('');
   const R = r.rekap;
-  $('sum').innerHTML = [['Hadir', R.hadir, 'hari'], ['Terlambat', R.telat, 'kali'], ['Total telat', R.telatM, 'mnt'], ['Izin/sakit', R.izin + R.sakit, 'hari'], ['Cuti', R.cuti, 'hari'], ['Tanpa ket.', R.alpha, 'hari'], ['Dinas luar', R.dinas, 'hari'], ['Lembur', R.lemburJam.toLocaleString('id-ID'), 'jam'], ['Sisa cuti ' + today.slice(0, 4), r.cuti.sisa, 'hari']]
+  $('sum').innerHTML = [['Hadir', R.hadir, 'hari'], ['Terlambat', R.telat, 'kali'], ['Total telat', R.telatM, 'mnt'], ['Izin/sakit', R.izin + R.sakit, 'hari'], ['Cuti', R.cuti, 'hari'], ['Tanpa ket.', R.alpha, 'hari'], ['Dinas luar', R.dinas, 'hari'], ['Lembur', R.lemburJam.toLocaleString('id-ID'), 'jam'], ['Sisa cuti ' + today.slice(0, 4), r.cuti.jatah ? r.cuti.sisa : '—', r.cuti.jatah ? 'hari' : '']]
     .map(([a, b, c]) => `<div><small>${a}</small><b>${b}<em>${c}</em></b></div>`).join('');
   const isi = r.hari.filter(x => x.st !== 'NANTI').reverse();
   $('riw').innerHTML = isi.length ? isi.map(baris).join('') : '<p class="muted">Belum ada data bulan ini.</p>';
@@ -658,7 +658,8 @@ $('mNext').onclick = () => { if (blnRiw >= bulanIni()) return; blnRiw = geserBln
 // --- menu, pengajuan, akun
 function pilihJenis(j){ const b = $('seg').querySelector(`[data-v="${j}"]`); if (b) b.click(); }
 function bukaIzin(j){ tab = 'tIzin'; render(); if (j) pilihJenis(j); }
-function infoCuti(){ const c = DATA_INI && DATA_INI.cuti; $('cutiInfo').innerHTML = c ? `Sisa cuti tahun ini: <b>${c.sisa} hari</b> (jatah ${c.jatah}, terpakai ${c.terpakai}).` : ''; $('cutiInfo').classList.toggle('hide', !c || jenis !== 'CUTI'); }
+function infoCuti(){ const c = DATA_INI && DATA_INI.cuti; $('cutiInfo').innerHTML = !c ? '' : !c.jatah ? `<span style="color:var(--bad)">${esc(c.ket || 'Anda belum mendapat hak cuti tahunan.')}</span>`
+    : `Sisa cuti tahun ini: <b>${c.sisa} hari</b> (jatah ${c.jatah}, terpakai ${c.terpakai}${c.menunggu ? ', menunggu persetujuan ' + c.menunggu : ''}).${c.mulaiHak ? ' Hak cuti berlaku mulai ' + esc(c.mulaiHak) + '.' : ''}`; $('cutiInfo').classList.toggle('hide', !c || jenis !== 'CUTI'); }
 $('menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
   if (g === 'scan') return $('btnScan').click();
   if (g === 'tRiw' || g === 'tAkun') { tab = g; return render(); }
@@ -668,7 +669,7 @@ $('bell').onclick = () => { tab = 'tIzin'; render(); setTimeout(() => $('cardSta
 function isiAkun(){
   $('aAv').textContent = initials(me.nama); $('aNm').textContent = me.nama; $('aInf').textContent = me.pt === 'GAN' ? 'PT Garuda Aluminium Nusantara' : 'PT Sumi Win Mukti';
   const k = (DATA_INI && DATA_INI.karyawan) || {};
-  $('aKv').innerHTML = [['ID karyawan', me.id], ['Departemen', k.dept || me.dept], ['Jabatan', k.jabatan], ['Grup kerja', k.grup], ['Sisa cuti', DATA_INI ? DATA_INI.cuti.sisa + ' hari' : '']]
+  $('aKv').innerHTML = [['ID karyawan', me.id], ['Departemen', k.dept || me.dept], ['Jabatan', k.jabatan], ['Grup kerja', k.grup], ['Sisa cuti', DATA_INI ? (DATA_INI.cuti.jatah ? DATA_INI.cuti.sisa + ' dari ' + DATA_INI.cuti.jatah + ' hari' : 'Belum/tidak ada') : '']]
     .filter(x => x[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
   tampilPasang(); if (!DATA_INI) loadBulan(bulanIni()).then(() => { if (tab === 'tAkun') isiAkun(); });
 }
