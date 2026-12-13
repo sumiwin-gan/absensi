@@ -35,7 +35,7 @@ input::placeholder,textarea::placeholder{color:var(--mut2)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 /* login */
 #login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#fff}
-#login .lb{background:linear-gradient(155deg,var(--brand) 0%,#123a5c 100%);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+#login .lb{background:linear-gradient(160deg,rgba(15,34,56,.93) 0%,rgba(15,34,56,.78) 45%,rgba(13,90,90,.62) 100%),url(login-bg.jpg) center/cover no-repeat,var(--brand);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
 #login .lb .mk{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px}
 #login .lb h2{font-size:34px;line-height:1.15;font-weight:700;max-width:16ch}
 #login .lb ul{list-style:none;display:grid;gap:12px;margin-top:28px;color:#cbd5e1}
@@ -170,7 +170,12 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
 #aTabs{min-height:0;padding:8px 12px;justify-content:flex-end}#aTabs:not(:has(.sp>:not(.hide))){display:none}
 .spm:not(:has(>:not(.hide))){display:none!important}
 @media(max-width:900px){
-  #login{grid-template-columns:1fr}#login .lb{display:none}#login .lf{padding:24px 18px;align-items:start;padding-top:12vh}
+  #login{grid-template-columns:1fr;grid-template-rows:auto 1fr;background:#f4f6f9}
+  #login .lb{padding:22px 20px 56px;min-height:36vh;gap:18px;border-radius:0 0 26px 26px;background-position:center,58% 30%}
+  #login .lb h2{font-size:23px;max-width:20ch;margin-top:auto}#login .lb ul{display:none}#login .lb small{display:none}
+  #login .lf{padding:0 16px 28px;align-items:start;margin-top:-36px}
+  #login form{background:#fff;border-radius:16px;padding:22px 18px;box-shadow:0 10px 30px rgba(15,23,42,.12);border:1px solid var(--line)}
+  #login h1{font-size:20px}
   #app{display:block}
   aside{position:fixed;left:0;top:0;bottom:0;width:min(290px,84vw);height:auto;z-index:50;transform:translateX(-105%);transition:transform .22s ease;box-shadow:8px 0 30px rgba(0,0,0,.25)}
   body.laci aside{transform:none}
