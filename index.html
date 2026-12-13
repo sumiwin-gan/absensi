@@ -311,7 +311,7 @@ aside .sub button.on{color:#fff;background:rgba(45,212,191,.14);font-weight:600}
 
     <!-- IZIN -->
     <section id="s-izin" class="hide">
-      <div class="toolbar"><span class="lbl">Status</span><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><span class="lbl">Jenis</span><select id="iJn"><option value="">Semua jenis</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option><option value="CUTI">Cuti</option><option value="KELUAR">Izin keluar</option><option value="DINAS">Dinas luar</option></select><span class="grow"></span><button class="btn g" id="iLoad">Muat ulang</button></div>
+      <div class="toolbar"><span class="lbl">Status</span><select id="iSt"><option value="MENUNGGU">Menunggu</option><option value="DISETUJUI">Disetujui</option><option value="DITOLAK">Ditolak</option><option value="">Semua</option></select><span class="lbl">Jenis</span><select id="iJn"><option value="">Semua jenis</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option><option value="CUTI">Cuti</option><option value="KELUAR">Izin keluar</option><option value="PULANG">Pulang cepat</option><option value="DINAS">Dinas luar</option></select><span class="grow"></span><button class="btn g" id="iLoad">Muat ulang</button></div>
       <div class="card"><div class="tw" id="iTable"></div></div>
     </section>
 
@@ -627,7 +627,7 @@ function drawHarian(){
     {h:'Dept', f:r => esc(r.dept)}, {h:'Shift', f:r => `${esc(r.shift)}<br><small>${jamOf(r.jm)}–${jamOf(r.jp)}</small>`},
     {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl) + (r.fotoM || r.lokM ? ` <button class="btn g s" data-foto="${esc(r.id)}" data-k="M" title="Selfie & lokasi">📷</button>` : '') + `<br><small>${esc(r.posm)}</small>`},
     {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl) + (r.fotoP || r.lokP ? ` <button class="btn g s" data-foto="${esc(r.id)}" data-k="P" title="Selfie & lokasi">📷</button>` : '') + (r.posp ? `<br><small>${esc(r.posp)}</small>` : '')},
-    {h:'Telat', c:'num', f:r => r.telat ? `<span class="bd b-w">${r.telat} m</span>` : ''}, {h:'Plg cepat', c:'num', f:r => r.pc ? `<span class="bd b-w">${r.pc} m</span>` : ''},
+    {h:'Telat', c:'num', f:r => r.telat ? `<span class="bd b-w">${r.telat} m</span>` : ''}, {h:'Plg cepat', c:'num', f:r => r.pc ? (/Pulang cepat diizinkan/.test(r.cat || '') ? `<span class="bd b-b" title="Diizinkan">${r.pc} m ✓</span>` : `<span class="bd b-r" title="Tanpa izin">${r.pc} m</span>`) : ''},
     {h:'Lembur', c:'num', f:r => r.lembur ? `<span class="bd ${stB(r.ls)}">${fJ(r.lembur)} j</span>` : ''},
     {h:'Catatan', f:r => r.cat ? `<small style="color:${/HP/.test(r.cat) ? 'var(--bad)' : 'inherit'}">${esc(r.cat)}</small>` : ''},
     {h:'', f:r => `<button class="btn g s" data-edit="${esc(r.id)}">Edit</button>`}
@@ -637,8 +637,8 @@ function drawHarian(){
     {h:'', f:r => `<button class="btn g s" data-new="${esc(r.kid)}">Input manual</button>`}
   ], H.belum.filter(f), H.hariKerja ? 'Semua karyawan non-shift sudah hadir / izin.' : 'Hari ini bukan hari kerja.') + '<div class="note">* Hanya karyawan grup NON-SHIFT. Karyawan SHIFT punya jadwal rotasi sehingga tidak dihitung "belum hadir".</div>';
   else html = table([
-    {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)}</small>`}, {h:'Jenis', f:r => `<span class="bd b-b">${esc(r.jenis)}</span>`},
-    {h:'Tanggal / jam', f:r => r.jenis === 'KELUAR' ? keluarTxt(r.jamKeluar, r.jamKembali, r.aktualKeluar, r.aktualKembali) : `${esc(r.mulai)} s/d ${esc(r.selesai)}`}, {h:'Alasan', f:r => esc(r.alasan)}
+    {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)}</small>`}, {h:'Jenis', f:r => `<span class="bd b-b">${r.jenis === 'PULANG' ? 'PULANG CEPAT' : esc(r.jenis)}</span>`},
+    {h:'Tanggal / jam', f:r => r.jenis === 'KELUAR' ? keluarTxt(r.jamKeluar, r.jamKembali, r.aktualKeluar, r.aktualKembali) : r.jenis === 'PULANG' ? 'pulang pukul ' + esc(String(r.jamKeluar).slice(0, 5)) : `${esc(r.mulai)} s/d ${esc(r.selesai)}`}, {h:'Alasan', f:r => esc(r.alasan)}
   ], H.izin.filter(f), 'Tidak ada yang izin hari ini.');
   $('hTable').innerHTML = html;
 }
@@ -697,9 +697,9 @@ async function loadIzin(){
     $('iTable').innerHTML = table([
       {h:'Diajukan', f:r => `<small>${esc(r.Diajukan.slice(0,16))}</small>`},
       {h:'Karyawan', f:r => `<b>${esc(r.Nama)}</b><br><small>${esc(r.ID_Karyawan)} · ${esc(r.PT)}</small>`},
-      {h:'Jenis', f:r => `<span class="bd ${r.Jenis === 'KELUAR' ? 'b-w' : 'b-b'}">${esc(r.Jenis)}</span>`},
-      {h:'Tanggal', f:r => r.Jenis === 'KELUAR' ? `${esc(r.Mulai)}<br>${keluarTxt(r.Jam_Keluar, r.Jam_Kembali, r.Aktual_Keluar, r.Aktual_Kembali)}` : `${esc(r.Mulai)}<br><small>s/d ${esc(r.Selesai)}</small>`},
-      {h:'Hari kerja', c:'num', f:r => r.Jenis === 'KELUAR' ? '' : esc(r.Hari)}, {h:'Alasan', f:r => esc(r.Alasan)},
+      {h:'Jenis', f:r => `<span class="bd ${r.Jenis === 'KELUAR' || r.Jenis === 'PULANG' ? 'b-w' : 'b-b'}">${r.Jenis === 'PULANG' ? 'PULANG CEPAT' : esc(r.Jenis)}</span>`},
+      {h:'Tanggal', f:r => r.Jenis === 'KELUAR' ? `${esc(r.Mulai)}<br>${keluarTxt(r.Jam_Keluar, r.Jam_Kembali, r.Aktual_Keluar, r.Aktual_Kembali)}` : r.Jenis === 'PULANG' ? `${esc(r.Mulai)}<br><small>pulang pukul <b>${esc(String(r.Jam_Keluar).slice(0, 5))}</b>${r.Aktual_Keluar ? ' · absen ' + esc(String(r.Aktual_Keluar).slice(0, 5)) : ''}</small>` : `${esc(r.Mulai)}<br><small>s/d ${esc(r.Selesai)}</small>`},
+      {h:'Hari kerja', c:'num', f:r => r.Jenis === 'KELUAR' || r.Jenis === 'PULANG' ? '' : esc(r.Hari)}, {h:'Alasan', f:r => esc(r.Alasan)},
       {h:'Status', f:r => `<span class="bd ${stB(r.Status)}">${esc(r.Status)}</span>${r.Diproses_Oleh ? `<br><small>${esc(r.Diproses_Oleh)} ${esc(r.Diproses_Pada.slice(0,16))}</small>` : ''}`},
       {h:'', f:r => (r.Status === 'MENUNGGU' ? `<button class="btn t s" data-i="${esc(r.ID)}" data-s="DISETUJUI">Setujui</button> <button class="btn r s" data-i="${esc(r.ID)}" data-s="DITOLAK">Tolak</button>`
         : `<button class="btn g s" data-i="${esc(r.ID)}" data-s="MENUNGGU">Batalkan</button>`)
@@ -770,7 +770,7 @@ $('lOk').onclick = () => setLembur('DISETUJUI'); $('lNo').onclick = () => setLem
 /* ---------- REKAP ---------- */
 let R = null;
 const RCOLS = [['ID','id'],['Nama','nama'],['PT','pt'],['Departemen','dept'],['Jabatan','jabatan'],['Grup','grup'],['Hari kerja','hk'],['Hadir','hadir'],['Telat (x)','telatX'],['Telat (menit)','telatM'],
-  ['Plg cepat (x)','pcX'],['Tdk absen pulang','tanpaPulang'],['Izin','izin'],['Sakit','sakit'],['Cuti','cuti'],['Dinas luar','dinas'],['Izin keluar (x)','keluarX'],['Izin keluar (jam)','keluarJam'],['Tanpa ket.','tanpaKet'],['Lembur disetujui (jam)','lemburJam'],['Lembur menunggu (jam)','lemburTungguJam']];
+  ['Plg cepat tanpa izin (x)','pcX'],['Plg cepat diizinkan (x)','pcIzin'],['Tdk absen pulang','tanpaPulang'],['Izin','izin'],['Sakit','sakit'],['Cuti','cuti'],['Dinas luar','dinas'],['Izin keluar (x)','keluarX'],['Izin keluar (jam)','keluarJam'],['Tanpa ket.','tanpaKet'],['Lembur disetujui (jam)','lemburJam'],['Lembur menunggu (jam)','lemburTungguJam']];
 async function loadRekap(){
   await busy($('s-rekap'), async () => { R = await A('rekap', {bulan: $('rBln').value}); drawRekap(); });
 }
@@ -1201,8 +1201,8 @@ const EXP = {
   pengaturan: {judul: 'Pengaturan sistem'}
 };
 const IMP = {
-  karyawan: {judul: 'Karyawan baru', kol: [['Nama', 1, 'Nama lengkap'], ['PT', 1, 'SWM atau GAN', ['SWM','GAN']], ['Departemen', 0, 'mis. Produksi'], ['Jabatan', 0, 'mis. Operator'], ['Grup', 0, 'SHIFT atau NON-SHIFT', ['NON-SHIFT','SHIFT']], ['Status', 0, 'AKTIF / NONAKTIF', ['AKTIF','NONAKTIF']], ['Tgl_Masuk', 0, 'Tanggal mulai kerja YYYY-MM-DD (untuk hak cuti)'], ['Jatah_Cuti', 0, 'Hari cuti per tahun. Kosong = standar, 0 = tidak dapat cuti']],
-    contoh: ['Budi Santoso', 'SWM', 'Produksi', 'Operator Tungku', 'SHIFT', 'AKTIF', '2025-03-01', ''], ket: 'ID karyawan dibuat otomatis. Nama + PT + Departemen yang sudah ada dilewati.'},
+  karyawan: {judul: 'Karyawan (baru / perbarui)', kol: [['ID', 0, 'Kosongkan untuk karyawan BARU. Isi ID (mis. SWM-0001) untuk MEMPERBARUI karyawan lama'], ['Nama', 1, 'Nama lengkap'], ['PT', 1, 'SWM atau GAN', ['SWM','GAN']], ['Departemen', 0, 'mis. Produksi'], ['Jabatan', 0, 'mis. Operator'], ['Grup', 0, 'SHIFT atau NON-SHIFT', ['NON-SHIFT','SHIFT']], ['Status', 0, 'AKTIF / NONAKTIF', ['AKTIF','NONAKTIF']], ['Tgl_Masuk', 0, 'Tanggal mulai kerja YYYY-MM-DD (untuk hak cuti)'], ['Jatah_Cuti', 0, 'Hari cuti per tahun. Kosong = standar, 0 = tidak dapat cuti']],
+    contoh: ['', 'Budi Santoso', 'SWM', 'Produksi', 'Operator Tungku', 'SHIFT', 'AKTIF', '2025-03-01', ''], ket: 'Kolom ID kosong = karyawan baru (ID dibuat otomatis). Kolom ID diisi = memperbarui karyawan itu; kolom yang dikosongkan tidak diubah. Cara cepat: Export Karyawan, isi Tgl masuk kerja & Jatah cuti, lalu import file itu.'},
   gaji: {judul: 'Data gaji', pay: 1, kol: [['ID', 1, 'ID karyawan, mis. SWM-0001'], ['Jenis_Upah', 1, 'BULANAN / HARIAN / BORONGAN', ['BULANAN','HARIAN','BORONGAN']], ['Gaji_Pokok', 0, 'Rupiah per bulan'], ['Upah_Harian', 0, 'Rupiah per hari'], ['Tunj_Jabatan', 0, 'Rupiah'], ['Tunj_Hadir', 0, 'Rupiah'], ['Tunj_Transport', 0, 'Rupiah'], ['Tunj_Lain', 0, 'Rupiah'], ['Tarif_Lembur', 0, 'Rupiah per jam (kosong = aturan umum)'],
     ['PTKP', 1, 'TK/0 … K/3', ['TK/0','TK/1','TK/2','TK/3','K/0','K/1','K/2','K/3']], ['BPJS_Kes', 0, 'Y / N', ['Y','N']], ['BPJS_TK', 0, 'Y / N', ['Y','N']], ['Dasar_BPJS', 0, 'Kosong = otomatis'], ['Dapat_Lembur', 0, 'Y / N', ['Y','N']], ['Bank', 0, 'mis. BCA'], ['No_Rek', 0, 'Nomor rekening'], ['Atas_Nama', 0, 'Nama di rekening']],
     contoh: ['SWM-0001', 'BULANAN', 6000000, '', 500000, 300000, 400000, 0, '', 'K/1', 'Y', 'Y', '', 'Y', 'BCA', '1234567890', 'Budi Santoso'], ket: 'ID yang sudah punya data gaji akan diganti seluruhnya dengan isi file, jadi isi semua kolom (paling mudah: export Data gaji dulu, edit, lalu import)'},
@@ -1330,21 +1330,24 @@ async function bacaImport(file){
   const j = $('imJ').value, x = IMP[j];
   await busy($('s-atur'), async () => {
     const wb = XLSX.read(await file.arrayBuffer(), {type: 'array', cellDates: true});
-    const ws = wb.Sheets['Data'] || wb.Sheets[wb.SheetNames[0]];
-    const raw = XLSX.utils.sheet_to_json(ws, {defval: '', raw: true});
     const key = h => String(h).replace(/\*/g, '').trim().toLowerCase().replace(/[\s.]+/g, '_');
     const peta = {}; x.kol.forEach(c => peta[key(c[0])] = c[0]); ((EXP[j] || {}).kol || []).forEach(c => { if (x.kol.some(k => k[0] === c[0])) peta[key(c[1])] = c[0]; });
-    const kar = (j === 'gaji' || j === 'absensi') ? await getKaryawan() : [];
+    // pilih sheet yang judul kolomnya paling cocok (template: "Data", file export: sheet sesuai nama data)
+    let ws = wb.Sheets['Data'], skor = -1;
+    if (!ws) wb.SheetNames.forEach(n => { const h = (XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1})[0] || []).filter(v => peta[key(v)]).length; if (h > skor) { skor = h; ws = wb.Sheets[n]; } });
+    const raw = XLSX.utils.sheet_to_json(ws, {defval: '', raw: true});
+    const kar = (j === 'gaji' || j === 'absensi' || j === 'karyawan') ? await getKaryawan() : [];
     const adaId = {}; kar.forEach(k => adaId[k.ID] = k);
     IMPROWS = raw.map((r, i) => {
       const o = {}; Object.keys(r).forEach(h => { const k = peta[key(h)]; if (k) o[k] = normal(r[h], k); });
       const err = [];
-      x.kol.forEach(c => { if (c[1] && (o[c[0]] === '' || o[c[0]] == null)) err.push(c[0] + ' kosong'); if (c[3] && o[c[0]] && !c[3].includes(String(o[c[0]]).toUpperCase())) err.push(c[0] + ' harus ' + c[3].join('/')); else if (c[3] && o[c[0]]) o[c[0]] = String(o[c[0]]).toUpperCase(); });
+      const upd = j === 'karyawan' && o.ID;
+      x.kol.forEach(c => { if (c[1] && !upd && (o[c[0]] === '' || o[c[0]] == null)) err.push(c[0] + ' kosong'); if (c[3] && o[c[0]] && !c[3].includes(String(o[c[0]]).toUpperCase())) err.push(c[0] + ' harus ' + c[3].join('/')); else if (c[3] && o[c[0]]) o[c[0]] = String(o[c[0]]).toUpperCase(); });
       if (o.Tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(o.Tanggal)) err.push('format Tanggal harus YYYY-MM-DD');
       if (o.Tgl_Masuk && !/^\d{4}-\d{2}-\d{2}$/.test(o.Tgl_Masuk)) err.push('format Tgl_Masuk harus YYYY-MM-DD');
       if (o.Jatah_Cuti !== undefined && o.Jatah_Cuti !== '' && !(Number(o.Jatah_Cuti) >= 0 && Number(o.Jatah_Cuti) <= 60)) err.push('Jatah_Cuti harus angka 0–60');
       ['Masuk', 'Pulang'].forEach(k => { if (o[k] && !/^\d{2}:\d{2}$/.test(o[k])) err.push('format ' + k + ' harus HH:MM'); });
-      if (o.ID) { o.ID = String(o.ID).toUpperCase(); if ((j === 'gaji' || j === 'absensi') && !adaId[o.ID]) err.push('ID ' + o.ID + ' tidak terdaftar'); }
+      if (o.ID) { o.ID = String(o.ID).toUpperCase(); if ((j === 'gaji' || j === 'absensi' || j === 'karyawan') && !adaId[o.ID]) err.push('ID ' + o.ID + ' tidak terdaftar'); }
       return {o, err, no: i + 2};
     }).filter(r => Object.values(r.o).some(v => v !== '' && v != null));
     const ok = IMPROWS.filter(r => !r.err.length).length;
@@ -1358,7 +1361,7 @@ async function bacaImport(file){
     $('imBatal').onclick = () => { $('imPv').innerHTML = ''; IMPROWS = []; $('imF').value = ''; };
     $('imGo').onclick = () => busy($('s-atur'), async () => {
       const r = await A('dataImport', {jenis: j, rows: IMPROWS.filter(z => !z.err.length).map(z => z.o)});
-      $('imPv').innerHTML = `<div class="fs" style="margin-top:10px;background:#f0fdf4;border-color:#bbf7d0"><b class="ok-t">Import selesai: ${r.masuk} baris tersimpan${r.dilewati ? `, ${r.dilewati} dilewati` : ''}.</b>${(r.error || []).length ? `<ul style="margin:8px 0 0 18px;font-size:12.5px;color:var(--bad)">${r.error.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}</div>`;
+      $('imPv').innerHTML = `<div class="fs" style="margin-top:10px;background:#f0fdf4;border-color:#bbf7d0"><b class="ok-t">Import selesai: ${r.masuk} baris tersimpan${r.diperbarui ? ` (${r.baru} baru, ${r.diperbarui} diperbarui)` : ''}${r.dilewati ? `, ${r.dilewati} dilewati` : ''}.</b>${(r.error || []).length ? `<ul style="margin:8px 0 0 18px;font-size:12.5px;color:var(--bad)">${r.error.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}</div>`;
       $('imF').value = ''; cache.kar = null; toast('Import ' + IMP[j].judul + ': ' + r.masuk + ' baris tersimpan.');
     });
   });
