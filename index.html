@@ -753,7 +753,7 @@ async function loadLembur(){
       {h:'<input type="checkbox" id="lAll">', f:r => `<input type="checkbox" class="lc" value="${esc(r.id)}">`},
       {h:'Tanggal', f:r => esc(r.tgl)}, {h:'Karyawan', f:r => `<b>${esc(r.nama)}</b><br><small>${esc(r.kid)} · ${esc(r.pt)} · ${esc(r.dept)}</small>`},
       {h:'Shift', f:r => `${esc(r.shift)} <small>${jamOf(r.jm)}–${jamOf(r.jp)}</small>`}, {h:'Masuk', f:r => jamTgl(r.masuk, r.tgl)}, {h:'Pulang', f:r => jamTgl(r.pulang, r.tgl)},
-      {h:'Lembur', c:'num', f:r => `<b>${fJ(r.lembur)} jam</b>`}, {h:'Status', f:r => `<span class="bd ${stB(r.ls)}">${esc(r.ls)}</span>`}
+      {h:'Lembur', c:'num', f:r => `<b>${fJ(r.lembur)} jam</b>${/hari libur/i.test(r.cat || '') ? '<br><span class="bd b-b">Hari libur</span>' : ''}`}, {h:'Status', f:r => `<span class="bd ${stB(r.ls)}">${esc(r.ls)}</span>`}
     ], L, 'Tidak ada lembur.') + (L.length ? `<div class="note">${L.length} data · total ${fJ(tot)} jam</div>` : '');
     const all = $('lAll'); if (all) all.onchange = () => document.querySelectorAll('.lc').forEach(c => c.checked = all.checked);
   });
