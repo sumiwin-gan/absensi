@@ -240,7 +240,7 @@ nav .fab{color:var(--ink2)}
       <button data-go="KELUAR"><span class="m5"><svg class="i" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></span>Izin keluar</button>
       <button data-go="DINAS"><span class="m6"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></span>Dinas luar</button>
       <button data-go="tRiw"><span class="m7"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span>Riwayat</button>
-      <button data-go="tAkun"><span class="m8"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg></span>Akun saya</button>
+      <button data-go="PULANG"><span class="m8"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l-3 2"/><path d="M16.5 3.5 19 6l-2.5 2.5"/></svg></span>Pulang cepat</button>
     </div></div>
 
     <div class="sh"><h2>Absen terakhir</h2><button data-go="tRiw">Lihat semua</button></div>
@@ -253,11 +253,12 @@ nav .fab{color:var(--ink2)}
       <h2>Ajukan Izin / Sakit / Cuti</h2>
       <p class="muted" id="izWho"></p>
       <label>Jenis</label>
-      <div class="seg" id="seg"><button data-v="IZIN" class="on">Izin</button><button data-v="SAKIT">Sakit</button><button data-v="CUTI">Cuti</button><button data-v="KELUAR">Keluar</button><button data-v="DINAS">Dinas luar</button></div>
+      <div class="seg" id="seg"><button data-v="IZIN" class="on">Izin</button><button data-v="SAKIT">Sakit</button><button data-v="CUTI">Cuti</button><button data-v="KELUAR">Keluar</button><button data-v="PULANG">Pulang cepat</button><button data-v="DINAS">Dinas luar</button></div>
       <p class="muted hide" id="cutiInfo" style="margin-top:10px;font-size:12.5px"></p>
+      <p class="muted hide" id="pcInfo" style="margin-top:10px;font-size:12.5px">Izin pulang sebelum jadwal pulang. Setelah disetujui, absen pulang seperti biasa (scan QR) mulai jam yang diajukan.</p>
       <p class="muted hide" id="klInfo" style="margin-top:10px;font-size:12.5px">Izin keluar pabrik sementara di jam kerja. Setelah disetujui HRD, scan QR di pos saat keluar dan saat kembali.</p>
       <div class="row2"><div><label id="lbM">Mulai</label><input type="date" id="izM"></div><div id="boxS"><label>Sampai</label><input type="date" id="izS"></div></div>
-      <div class="row2 hide" id="boxJam"><div><label>Jam keluar</label><input type="time" id="izJK"></div><div><label>Jam kembali</label><input type="time" id="izJB"></div></div>
+      <div class="row2 hide" id="boxJam"><div><label id="lbJK">Jam keluar</label><input type="time" id="izJK"></div><div id="boxJB"><label>Jam kembali</label><input type="time" id="izJB"></div></div>
       <p class="muted hide" id="klNote" style="margin-top:6px;font-size:12px">Kosongkan jam kembali jika tidak kembali lagi hari itu.</p>
       <label>Alasan</label>
       <textarea id="izA" rows="3" placeholder="Tulis alasan singkat…"></textarea>
@@ -486,6 +487,7 @@ $('btnKeluar').onclick = async () => {
 };
 
 // --- absen
+let KIRIM_TERAKHIR = null;
 async function doAbsen(b, dinas){
   const label = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span>Memproses…';
   const info = dinas ? dinasInfo : posInfo;
@@ -497,8 +499,9 @@ async function doAbsen(b, dinas){
     }
     if (!info || info.selfie) { b.innerHTML = '<span class="spin"></span>Membuka kamera…'; foto = await ambilSelfie({nama: me.nama, id: me.id, pos: dinas ? 'Dinas luar' : (posInfo ? posInfo.nama : POS), gps: g}); }
     b.innerHTML = '<span class="spin"></span>Menyimpan absen & foto…';
-    const r = await api('absen', dinas ? {id: me.id, dinas: true, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto, jamHP: Date.now()}
-      : {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto, jamHP: Date.now()});
+    KIRIM_TERAKHIR = dinas ? {id: me.id, dinas: true, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto}
+      : {id: me.id, pos: POS, t: TOKEN, device, lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, foto};
+    const r = await api('absen', Object.assign({}, KIRIM_TERAKHIR, {jamHP: Date.now()}));
     hasil(r);
   } catch(e) {
     hasil({jenis:'ERR', pesan:e.message});
@@ -522,15 +525,22 @@ function hasil(r){
   else if (r.jenis === 'PULANG') h = `<div class="res pl"><div class="ic">✓</div><h3>ABSEN PULANG BERHASIL</h3><div class="jam">${esc(r.jam)}</div>
      <p>${esc(r.nama)}</p><p>Masuk ${esc(r.masuk)} · Jadwal ${esc(r.jadwal)}</p>
      ${r.lembur>0?`<p style="margin-top:10px"><span class="badge b-blue">Lembur ${(r.lembur/60).toLocaleString('id-ID')} jam · menunggu persetujuan</span></p>`:''}
-     ${r.pulangCepat>0?`<p style="margin-top:10px"><span class="badge b-warn">Pulang ${r.pulangCepat} menit lebih awal</span></p>`:''}</div>`;
+     ${r.pulangCepat>0?`<p style="margin-top:10px"><span class="badge ${r.pcIzin ? 'b-blue' : 'b-warn'}">Pulang ${r.pulangCepat} menit lebih awal${r.pcIzin ? ' · diizinkan' : ' · tanpa izin'}</span></p>`:''}</div>`;
+  else if (r.jenis === 'TOLAK_PC') h = `<div class="res kl"><div class="ic">⏰</div><h3>BELUM JAM PULANG</h3><div class="jam" style="font-size:34px">Jadwal ${esc(r.jadwal)}</div><p>${esc(r.pesan)}</p>
+     ${r.menunggu ? '<p style="margin-top:10px"><span class="badge b-mut">Izin pulang cepat Anda masih menunggu persetujuan</span></p>' : r.izinJam ? '' : '<button class="btn out" id="pcAju">Ajukan izin pulang cepat</button>'}</div>`;
+  else if (r.jenis === 'KONFIRM_PC') h = `<div class="res kl"><div class="ic">⚠</div><h3>PULANG LEBIH AWAL?</h3><p style="margin-top:8px">${esc(r.pesan)}</p>
+     <button class="btn out" id="pcLanjut">Tetap absen pulang</button><button class="btn out" id="pcAju" style="margin-top:8px">Ajukan izin pulang cepat dulu</button></div>`;
   else if (r.jenis === 'KELUAR') h = `<div class="res kl"><div class="ic">🚪</div><h3>IZIN KELUAR TERCATAT</h3><div class="jam">${esc(r.jam)}</div><p>${esc(r.nama)}</p><p>Rencana ${esc(r.rencana)}</p><p style="margin-top:10px">Jangan lupa scan lagi saat kembali.</p></div>`;
   else if (r.jenis === 'KEMBALI') h = `<div class="res ok"><div class="ic">↩</div><h3>KEMBALI DARI IZIN KELUAR</h3><div class="jam">${esc(r.jam)}</div><p>${esc(r.nama)}</p><p>Keluar pukul ${esc(r.keluar)}</p>${r.telat > 0 ? `<p style="margin-top:10px"><span class="badge b-warn">Terlambat kembali ${r.telat} menit</span></p>` : ''}</div>`;
   else if (r.jenis === 'SUDAH') h = `<div class="res info"><div class="ic">ℹ</div><h3>SUDAH ABSEN</h3><p style="margin-top:10px">${esc(r.pesan)}</p></div>`;
   else h = `<div class="res err"><div class="ic">!</div><h3>ABSEN GAGAL</h3><p style="margin-top:10px">${esc(r.pesan)}</p></div>`;
-  if (r.jenis !== 'ERR') { TOKEN = ''; BCACHE = {}; }
+  if (r.jenis !== 'ERR' && r.jenis !== 'KONFIRM_PC' && r.jenis !== 'TOLAK_PC') { TOKEN = ''; BCACHE = {}; }
   $('vRes').innerHTML = h + `<button class="btn ghost" style="margin-top:12px" id="tutup">${r.jenis==='ERR' && !/kedaluwarsa/i.test(r.pesan) ? 'Coba lagi' : 'Selesai'}</button>`;
   $('vRes').classList.remove('hide'); $('vReady').classList.add('hide'); $('vScan').classList.add('hide');
   $('tutup').onclick = () => { $('vRes').classList.add('hide'); render(); };
+  if ($('pcAju')) $('pcAju').onclick = () => { $('vRes').classList.add('hide'); bukaIzin('PULANG'); const n = new Date(); $('izJK').value = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); };
+  if ($('pcLanjut')) $('pcLanjut').onclick = async () => { const b = $('pcLanjut'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Menyimpan…';
+    try { hasil(await api('absen', Object.assign({}, KIRIM_TERAKHIR, {paksa: true, jamHP: Date.now()}))); } catch (e) { hasil({jenis: 'ERR', pesan: e.message}); } };
   if (r.jenis === 'MASUK' || r.jenis === 'PULANG') loadBulan(bulanIni());
   $('vRes').scrollIntoView({behavior: 'smooth', block: 'center'});
   if (r.jenis === 'ERR' && /kedaluwarsa/i.test(r.pesan)) TOKEN = '';
@@ -539,8 +549,10 @@ function hasil(r){
 
 // --- izin
 $('seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; jenis = b.dataset.v; [...$('seg').children].forEach(x => x.classList.toggle('on', x === b)); infoCuti();
-  const kl = jenis === 'KELUAR';
-  $('izA').placeholder = jenis === 'DINAS' ? 'Tujuan & keperluan dinas (mis. Kunjungan customer PT ABC, Cikarang)' : 'Tulis alasan singkat…'; ['klInfo','boxJam','klNote'].forEach(i => $(i).classList.toggle('hide', !kl)); $('boxS').classList.toggle('hide', kl); $('lbM').textContent = kl ? 'Tanggal' : 'Mulai'; };
+  const kl = jenis === 'KELUAR', pc = jenis === 'PULANG';
+  $('izA').placeholder = jenis === 'DINAS' ? 'Tujuan & keperluan dinas (mis. Kunjungan customer PT ABC, Cikarang)' : pc ? 'Alasan pulang lebih awal…' : 'Tulis alasan singkat…';
+  ['klInfo','klNote','boxJB'].forEach(i => $(i).classList.toggle('hide', !kl)); $('boxJam').classList.toggle('hide', !kl && !pc); $('pcInfo').classList.toggle('hide', !pc);
+  $('lbJK').textContent = pc ? 'Jam pulang' : 'Jam keluar'; $('boxS').classList.toggle('hide', kl || pc); $('lbM').textContent = kl || pc ? 'Tanggal' : 'Mulai'; };
 const today = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('izM').value = today; $('izS').value = today;
 $('izM').onchange = () => { if ($('izS').value < $('izM').value) $('izS').value = $('izM').value; };
@@ -548,7 +560,7 @@ $('izKirim').onclick = async () => {
   const b = $('izKirim'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Mengirim…';
   try {
     const r = await api('izinAjukan', {id: me.id, jenis, mulai: $('izM').value, selesai: $('izS').value, alasan: $('izA').value, jamKeluar: $('izJK').value, jamKembali: $('izJB').value});
-    toast(jenis === 'KELUAR' ? 'Izin keluar terkirim. Menunggu persetujuan HRD.' : jenis === 'DINAS' ? 'Pengajuan dinas luar terkirim. Setelah disetujui, absen lewat tombol Absen Dinas Luar.' : 'Pengajuan terkirim (' + r.hari + ' hari kerja). Menunggu persetujuan HRD.'); $('izA').value = ''; BCACHE = {}; loadRiwayat();
+    toast(jenis === 'KELUAR' ? 'Izin keluar terkirim. Menunggu persetujuan HRD.' : jenis === 'PULANG' ? 'Izin pulang cepat terkirim. Setelah disetujui, absen pulang seperti biasa.' : jenis === 'DINAS' ? 'Pengajuan dinas luar terkirim. Setelah disetujui, absen lewat tombol Absen Dinas Luar.' : 'Pengajuan terkirim (' + r.hari + ' hari kerja). Menunggu persetujuan HRD.'); $('izA').value = ''; BCACHE = {}; loadRiwayat();
   } catch(e) { toast(e.message); }
   finally { b.disabled = false; b.textContent = 'Kirim Pengajuan'; }
 };
@@ -561,7 +573,9 @@ async function loadRiwayat(){
   try {
     const r = await api('riwayat', {id: me.id});
     izinSaya = r.izin;
-    $('izList').innerHTML = r.izin.length ? r.izin.map(z => `<div class="hist"><div>${z.jenis === 'KELUAR'
+    $('izList').innerHTML = r.izin.length ? r.izin.map(z => `<div class="hist"><div>${z.jenis === 'PULANG'
+        ? `<b>PULANG CEPAT</b> · pukul ${esc(String(z.jamKeluar || '').slice(0, 5))}<br><small class="muted">${esc(z.mulai)}${z.aktualKeluar ? ' · absen pulang ' + esc(z.aktualKeluar.slice(0,5)) : ''}</small>`
+        : z.jenis === 'KELUAR'
         ? `<b>IZIN KELUAR</b> · ${esc(z.jamKeluar)}–${esc(z.jamKembali || 'tdk kembali')}<br><small class="muted">${esc(z.mulai)}${z.aktualKeluar ? ' · keluar ' + esc(z.aktualKeluar.slice(0,5)) : ''}${z.aktualKembali ? ' · kembali ' + esc(z.aktualKembali.slice(0,5)) : ''}</small>`
         : `<b>${esc(z.jenis === 'DINAS' ? 'DINAS LUAR' : z.jenis)}</b> · ${esc(z.hari)} hari<br><small class="muted">${esc(z.mulai)} s/d ${esc(z.selesai)}</small>`}
         ${z.oleh ? `<br><small class="muted">${z.status === 'DITOLAK' ? '✕ Ditolak' : '✓ Disetujui'} oleh ${esc(z.oleh)}</small>` : ''}
@@ -635,7 +649,7 @@ function baris(x){
   const sub = x.masuk ? `<div class="sub">${esc(x.shift)} · jadwal ${x.jm}–${x.jp}${x.pos ? ' · ' + esc(x.pos) : ''}${x.keluar ? ' · izin keluar ' + esc(x.keluar) : ''}</div>` : '';
   const bd = [];
   if (x.masuk && st[0]) bd.push(`<span class="badge ${st[1]}">${x.st === 'TELAT' ? 'Telat ' + x.telat + ' mnt' : st[0]}</span>`);
-  if (x.pc > 0) bd.push(`<span class="badge b-warn">Pulang awal ${x.pc} mnt</span>`);
+  if (x.pc > 0) bd.push(`<span class="badge ${x.pcIzin ? 'b-blue' : 'b-warn'}">Pulang awal ${x.pc} mnt${x.pcIzin ? ' · izin' : ''}</span>`);
   if (x.lembur > 0) bd.push(`<span class="badge ${x.ls === 'DISETUJUI' ? 'b-ok' : x.ls === 'DITOLAK' ? 'b-bad' : 'b-mut'}">Lembur ${(x.lembur / 60).toLocaleString('id-ID')} j${x.ls === 'MENUNGGU' ? ' · menunggu' : ''}</span>`);
   return `<div class="day" id="d-${x.tgl}"><div class="dt"><b>${d.getDate()}</b><small>${HARI[d.getDay()].slice(0, 3)}</small></div><div>${tm}${sub}</div><div class="rt">${bd.join('')}</div></div>`;
 }
