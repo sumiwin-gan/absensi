@@ -812,6 +812,7 @@ function drawKaryawan(){
   $('kTable').innerHTML = table([
     {h:'ID', f:r => `<b>${esc(r.ID)}</b>`}, {h:'Nama', f:r => esc(r.Nama)}, {h:'PT', f:r => esc(r.PT)}, {h:'Departemen', f:r => esc(r.Departemen)}, {h:'Jabatan', f:r => esc(r.Jabatan)},
     {h:'Grup', f:r => `<span class="bd ${r.Grup === 'SHIFT' ? 'b-b' : 'b-m'}">${esc(r.Grup)}</span>`}, {h:'Status', f:r => `<span class="bd ${r.Status === 'AKTIF' ? 'b-o' : 'b-r'}">${esc(r.Status)}</span>`},
+    {h:'Cuti', f:r => { const c = r.Cuti || {}; return !c.jatah ? `<span class="bd b-m" title="${esc(c.ket || '')}">${c.ket && /berlaku/.test(c.ket) ? 'Belum' : 'Tidak'}</span>` : `<span style="white-space:nowrap"><b>${c.sisa}</b><small> / ${c.jatah} hari</small></span>`; }},
     {h:'HP', f:r => r.HP === 'Terdaftar' ? '📱' : '<small>—</small>'},
     {h:'', f:r => `<button class="btn g s" data-ke="${esc(r.ID)}">Edit</button>${r.HP === 'Terdaftar' ? ` <button class="btn g s" data-kr="${esc(r.ID)}">Reset HP</button>` : ''}`}
   ], rows.slice(0, 600), 'Belum ada data karyawan.');
@@ -826,11 +827,17 @@ function formKaryawan(k){
     <div class="g2"><div><label>PT</label>${sel('fP', ALLX() ? ['SWM','GAN'] : [S.scope], k.PT)}</div><div><label>Grup jadwal</label>${sel('fG', ['NON-SHIFT','SHIFT'], k.Grup)}</div></div>
     <div class="g2"><div><label>Departemen</label><input id="fD" value="${esc(k.Departemen || '')}"></div><div><label>Jabatan</label><input id="fJ" value="${esc(k.Jabatan || '')}"></div></div>
     <label>Status</label>${sel('fS', ['AKTIF','NONAKTIF'], k.Status)}
+    <div class="g2"><div><label>Tgl masuk kerja</label><input type="date" id="fTm" value="${esc(k.Tgl_Masuk || '')}"></div>
+      <div><label>Hak cuti tahunan</label><select id="fCm"><option value="std" ${k.Jatah_Cuti === '' || k.Jatah_Cuti == null ? 'selected' : ''}>Standar perusahaan</option><option value="0" ${k.Jatah_Cuti === '0' ? 'selected' : ''}>Tidak dapat cuti</option><option value="cus" ${k.Jatah_Cuti && k.Jatah_Cuti !== '0' ? 'selected' : ''}>Jumlah khusus…</option></select></div></div>
+    <div id="fCbox" class="${k.Jatah_Cuti && k.Jatah_Cuti !== '0' ? '' : 'hide'}"><label>Jatah cuti per tahun (hari)</label><input type="number" min="1" max="60" id="fCj" value="${esc(k.Jatah_Cuti && k.Jatah_Cuti !== '0' ? k.Jatah_Cuti : '')}"></div>
+    <p class="note" style="padding:8px 0 0;border:0;background:none">Standar = angka CUTI_TAHUNAN di Pengaturan. Bila Tgl masuk kerja diisi, hak cuti baru berlaku setelah masa kerja CUTI_SETELAH_BULAN (default 12 bulan).${k.Cuti && k.Cuti.jatah ? ` Tahun ini: terpakai ${k.Cuti.terpakai}, sisa <b>${k.Cuti.sisa}</b> hari.` : k.Cuti && k.Cuti.ket ? ' ' + esc(k.Cuti.ket) : ''}</p>
     ${k.ID ? '' : '<p class="note" style="padding:10px 0 0">ID karyawan dibuat otomatis (mis. SWM-0001).</p>'}`, async m => {
       const v = id => m.querySelector('#' + id).value;
-      const id = await A('karyawanSimpan', {data: {ID: k.ID || '', Nama: v('fN'), PT: v('fP'), Grup: v('fG'), Departemen: v('fD'), Jabatan: v('fJ'), Status: v('fS')}});
+      const cm = v('fCm'); if (cm === 'cus' && !(+v('fCj') > 0)) throw new Error('Isi jumlah hari cuti per tahun.');
+      const id = await A('karyawanSimpan', {data: {ID: k.ID || '', Nama: v('fN'), PT: v('fP'), Grup: v('fG'), Departemen: v('fD'), Jabatan: v('fJ'), Status: v('fS'), Tgl_Masuk: v('fTm'), Jatah_Cuti: cm === 'std' ? '' : cm === '0' ? '0' : v('fCj')}});
       toast('Tersimpan: ' + id); loadKaryawan(true);
     });
+  const mm = document.querySelector('.mb:last-of-type'); mm.querySelector('#fCm').onchange = e => mm.querySelector('#fCbox').classList.toggle('hide', e.target.value !== 'cus');
 }
 $('kAdd').onclick = () => formKaryawan();
 $('kTable').onclick = async e => {
@@ -1184,7 +1191,7 @@ let EXJ = null;
 const muatExcelJS = () => EXJ || (EXJ = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; sc.onload = ok; sc.onerror = () => { EXJ = null; no(new Error('Gagal memuat pembuat Excel. Periksa internet.')); }; document.head.appendChild(sc); }));
 const RP_KEY = /^(Gaji|Upah|Tunj|Jumlah|Tarif|Per_Orang|Dasar_BPJS|Kes_|JHT_|JP_|JKK|JKM|Bruto|PPh|Potong|Potongan|Tambahan|Total_Potongan|THP|Lembur_Rp|Borongan_Rp)/;
 const EXP = {
-  karyawan: {judul: 'Karyawan', kol: [['ID','ID'],['Nama','Nama'],['PT','PT'],['Departemen','Departemen'],['Jabatan','Jabatan'],['Grup','Grup'],['Status','Status'],['Dibuat','Terdaftar']]},
+  karyawan: {judul: 'Karyawan', kol: [['ID','ID'],['Nama','Nama'],['PT','PT'],['Departemen','Departemen'],['Jabatan','Jabatan'],['Grup','Grup'],['Status','Status'],['Tgl_Masuk','Tgl masuk kerja'],['Jatah_Cuti','Jatah cuti (kosong = standar)'],['Dibuat','Terdaftar']]},
   gaji: {judul: 'Data gaji', pay: 1, kol: [['ID','ID'],['Nama','Nama'],['PT','PT'],['Jenis_Upah','Jenis upah'],['Gaji_Pokok','Gaji pokok','rp'],['Upah_Harian','Upah harian','rp'],['Tunj_Jabatan','Tunj. jabatan','rp'],['Tunj_Hadir','Tunj. hadir','rp'],['Tunj_Transport','Tunj. transport','rp'],['Tunj_Lain','Tunj. lain','rp'],['Tarif_Lembur','Tarif lembur/jam','rp'],['PTKP','PTKP'],['BPJS_Kes','BPJS Kes'],['BPJS_TK','BPJS TK'],['Dasar_BPJS','Dasar BPJS','rp'],['Dapat_Lembur','Dapat lembur'],['Bank','Bank'],['No_Rek','No. rekening','txt'],['Atas_Nama','Atas nama']]},
   absensi: {judul: 'Absensi', rentang: 1, kol: [['tgl','Tanggal'],['kid','ID'],['nama','Nama'],['pt','PT'],['dept','Departemen'],['shift','Shift'],['jm','Jadwal masuk'],['jp','Jadwal pulang'],['masuk','Masuk'],['pulang','Pulang'],['posm','Pos masuk'],['posp','Pos pulang'],['telat','Telat (menit)','n'],['pc','Pulang cepat (menit)','n'],['lembur','Lembur (menit)','n'],['ls','Status lembur'],['lokM','Lokasi masuk'],['lokP','Lokasi pulang'],['cat','Catatan']]},
   izin: {judul: 'Izin & cuti', rentang: 1, kol: [['ID','No.'],['Diajukan','Diajukan'],['ID_Karyawan','ID'],['Nama','Nama'],['PT','PT'],['Jenis','Jenis'],['Mulai','Mulai'],['Selesai','Selesai'],['Hari','Hari kerja','n'],['Alasan','Alasan'],['Status','Status'],['Diproses_Oleh','Diproses oleh'],['Diproses_Pada','Diproses pada'],['Jam_Keluar','Jam keluar'],['Jam_Kembali','Jam kembali'],['Aktual_Keluar','Aktual keluar'],['Aktual_Kembali','Aktual kembali']]},
@@ -1194,8 +1201,8 @@ const EXP = {
   pengaturan: {judul: 'Pengaturan sistem'}
 };
 const IMP = {
-  karyawan: {judul: 'Karyawan baru', kol: [['Nama', 1, 'Nama lengkap'], ['PT', 1, 'SWM atau GAN', ['SWM','GAN']], ['Departemen', 0, 'mis. Produksi'], ['Jabatan', 0, 'mis. Operator'], ['Grup', 0, 'SHIFT atau NON-SHIFT', ['NON-SHIFT','SHIFT']], ['Status', 0, 'AKTIF / NONAKTIF', ['AKTIF','NONAKTIF']]],
-    contoh: ['Budi Santoso', 'SWM', 'Produksi', 'Operator Tungku', 'SHIFT', 'AKTIF'], ket: 'ID karyawan dibuat otomatis. Nama + PT + Departemen yang sudah ada dilewati.'},
+  karyawan: {judul: 'Karyawan baru', kol: [['Nama', 1, 'Nama lengkap'], ['PT', 1, 'SWM atau GAN', ['SWM','GAN']], ['Departemen', 0, 'mis. Produksi'], ['Jabatan', 0, 'mis. Operator'], ['Grup', 0, 'SHIFT atau NON-SHIFT', ['NON-SHIFT','SHIFT']], ['Status', 0, 'AKTIF / NONAKTIF', ['AKTIF','NONAKTIF']], ['Tgl_Masuk', 0, 'Tanggal mulai kerja YYYY-MM-DD (untuk hak cuti)'], ['Jatah_Cuti', 0, 'Hari cuti per tahun. Kosong = standar, 0 = tidak dapat cuti']],
+    contoh: ['Budi Santoso', 'SWM', 'Produksi', 'Operator Tungku', 'SHIFT', 'AKTIF', '2025-03-01', ''], ket: 'ID karyawan dibuat otomatis. Nama + PT + Departemen yang sudah ada dilewati.'},
   gaji: {judul: 'Data gaji', pay: 1, kol: [['ID', 1, 'ID karyawan, mis. SWM-0001'], ['Jenis_Upah', 1, 'BULANAN / HARIAN / BORONGAN', ['BULANAN','HARIAN','BORONGAN']], ['Gaji_Pokok', 0, 'Rupiah per bulan'], ['Upah_Harian', 0, 'Rupiah per hari'], ['Tunj_Jabatan', 0, 'Rupiah'], ['Tunj_Hadir', 0, 'Rupiah'], ['Tunj_Transport', 0, 'Rupiah'], ['Tunj_Lain', 0, 'Rupiah'], ['Tarif_Lembur', 0, 'Rupiah per jam (kosong = aturan umum)'],
     ['PTKP', 1, 'TK/0 … K/3', ['TK/0','TK/1','TK/2','TK/3','K/0','K/1','K/2','K/3']], ['BPJS_Kes', 0, 'Y / N', ['Y','N']], ['BPJS_TK', 0, 'Y / N', ['Y','N']], ['Dasar_BPJS', 0, 'Kosong = otomatis'], ['Dapat_Lembur', 0, 'Y / N', ['Y','N']], ['Bank', 0, 'mis. BCA'], ['No_Rek', 0, 'Nomor rekening'], ['Atas_Nama', 0, 'Nama di rekening']],
     contoh: ['SWM-0001', 'BULANAN', 6000000, '', 500000, 300000, 400000, 0, '', 'K/1', 'Y', 'Y', '', 'Y', 'BCA', '1234567890', 'Budi Santoso'], ket: 'ID yang sudah punya data gaji akan diganti seluruhnya dengan isi file, jadi isi semua kolom (paling mudah: export Data gaji dulu, edit, lalu import)'},
@@ -1290,7 +1297,7 @@ async function unduhTemplate(j){
     hr.eachCell((c, i) => { const w = x.kol[i - 1][1]; c.font = {bold: true, color: {argb: 'FFFFFFFF'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: w ? 'FF0F2238' : 'FF475569'}}; c.alignment = {vertical: 'middle'};
       c.note = x.kol[i - 1][2]; ws.getColumn(i).width = Math.max(14, x.kol[i - 1][0].length + 6); });
     x.kol.forEach((c, i) => {
-      const col = ws.getColumn(i + 1); if (/^(ID|Tanggal|Masuk|Pulang|No_Rek|PTKP)$/.test(c[0])) col.numFmt = '@';
+      const col = ws.getColumn(i + 1); if (/^(ID|Tanggal|Tgl_Masuk|Masuk|Pulang|No_Rek|PTKP)$/.test(c[0])) col.numFmt = '@';
       if (c[3]) ws.dataValidations.add(`${col.letter}2:${col.letter}5000`, {type: 'list', allowBlank: !c[1], formulae: ['"' + c[3].join(',') + '"'], showErrorMessage: true, errorTitle: 'Pilihan tidak valid', error: 'Pilih dari daftar: ' + c[3].join(', ')});
     });
     const pt = wb.addWorksheet('Petunjuk'); pt.getColumn(1).width = 22; pt.getColumn(2).width = 12; pt.getColumn(3).width = 48; pt.getColumn(4).width = 24;
@@ -1305,18 +1312,18 @@ async function unduhTemplate(j){
 const pad2 = n => String(n).padStart(2, '0');
 function normal(v, kol){
   if (v instanceof Date) {
-    if (/Masuk|Pulang/.test(kol)) return pad2(v.getHours()) + ':' + pad2(v.getMinutes());
-    if (/Tanggal/.test(kol)) return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
+    if (/^(Masuk|Pulang)$/.test(kol)) return pad2(v.getHours()) + ':' + pad2(v.getMinutes());
+    if (/^(Tanggal|Tgl_Masuk)$/.test(kol)) return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
     return v.toISOString();
   }
   if (typeof v === 'number') {
-    if (/Masuk|Pulang/.test(kol) && v < 1) { const m = Math.round(v * 1440); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
-    if (/Tanggal/.test(kol) && v > 30000) { const d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
+    if (/^(Masuk|Pulang)$/.test(kol) && v < 1) { const m = Math.round(v * 1440); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
+    if (/^(Tanggal|Tgl_Masuk)$/.test(kol) && v > 30000) { const d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
     return v;
   }
   let t = String(v ?? '').trim();
-  if (/Tanggal/.test(kol)) { const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) t = m[3] + '-' + pad2(m[2]) + '-' + pad2(m[1]); }
-  if (/Masuk|Pulang/.test(kol)) { const m = t.match(/^(\d{1,2})[:.](\d{2})/); if (m) t = pad2(m[1]) + ':' + m[2]; }
+  if (/^(Tanggal|Tgl_Masuk)$/.test(kol)) { const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) t = m[3] + '-' + pad2(m[2]) + '-' + pad2(m[1]); }
+  if (/^(Masuk|Pulang)$/.test(kol)) { const m = t.match(/^(\d{1,2})[:.](\d{2})/); if (m) t = pad2(m[1]) + ':' + m[2]; }
   return t;
 }
 async function bacaImport(file){
@@ -1334,6 +1341,8 @@ async function bacaImport(file){
       const err = [];
       x.kol.forEach(c => { if (c[1] && (o[c[0]] === '' || o[c[0]] == null)) err.push(c[0] + ' kosong'); if (c[3] && o[c[0]] && !c[3].includes(String(o[c[0]]).toUpperCase())) err.push(c[0] + ' harus ' + c[3].join('/')); else if (c[3] && o[c[0]]) o[c[0]] = String(o[c[0]]).toUpperCase(); });
       if (o.Tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(o.Tanggal)) err.push('format Tanggal harus YYYY-MM-DD');
+      if (o.Tgl_Masuk && !/^\d{4}-\d{2}-\d{2}$/.test(o.Tgl_Masuk)) err.push('format Tgl_Masuk harus YYYY-MM-DD');
+      if (o.Jatah_Cuti !== undefined && o.Jatah_Cuti !== '' && !(Number(o.Jatah_Cuti) >= 0 && Number(o.Jatah_Cuti) <= 60)) err.push('Jatah_Cuti harus angka 0–60');
       ['Masuk', 'Pulang'].forEach(k => { if (o[k] && !/^\d{2}:\d{2}$/.test(o[k])) err.push('format ' + k + ' harus HH:MM'); });
       if (o.ID) { o.ID = String(o.ID).toUpperCase(); if ((j === 'gaji' || j === 'absensi') && !adaId[o.ID]) err.push('ID ' + o.ID + ' tidak terdaftar'); }
       return {o, err, no: i + 2};
